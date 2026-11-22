@@ -106,6 +106,7 @@ label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;
 .searchbar:focus-within{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .searchbar svg{width:20px;height:20px;stroke:var(--muted);fill:none;stroke-width:2;flex:none}
 #scan{border:0;box-shadow:none;background:none;font-size:18px;padding:10px 4px}
+.ctagbtn{min-height:0;border:0;cursor:pointer;line-height:1.4}
 .ctag{margin-left:8px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--chip);color:var(--muted);vertical-align:middle}
 .chips.owners{flex:none;margin-top:12px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
 .owners button{flex:none;display:flex;align-items:center;gap:6px}
@@ -462,7 +463,7 @@ label.check input{width:22px;min-height:22px;flex:none;accent-color:var(--accent
 <body>
 <header class="top">
   <button class="iconbtn" id="navToggle" title="Menu"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-  <div class="brand"><img class="logo" src="icon.svg" alt=""><b id="storeName">Urdaneta Store</b><sup>POS</sup><span class="ctag" id="ctag" hidden></span></div>
+  <div class="brand"><img class="logo" src="icon.svg" alt=""><b id="storeName">Urdaneta Store</b><sup>POS</sup><span class="ctag" id="ctag" hidden></span><button type="button" class="ctag ctagbtn" id="cashierTag" title="Change the cashier"></button></div>
   <div id="net"></div>
 </header>
 <aside class="side">
@@ -1000,9 +1001,19 @@ class Offline extends Error { get offline() { return true; } }
 // Which counter (till) this device is: its sales and cash go to that counter's own drawer
 const myCounter = () => store.get("counter", "").trim() || "Counter 1";
 const WITH_COUNTER = new Set(["/api/sale", "/api/drawer", "/api/credit-pay", "/api/payout"]);
+// Who is selling on this device today (asked at the first sale of the day; tap the name in the top bar to change it)
+const myCashier = () => { const c = store.get("cashier", {}); return c.day === today() ? c.name : ""; };
+function setCashier(name) { store.set("cashier", {name: String(name || "").trim().slice(0, 40), day: today()}); renderCashier(); }
+function renderCashier() { const n = myCashier(); $("#cashierTag").textContent = n ? "\u{1F464} " + n : "\u{1F464} Cashier?"; }
+async function askCashier() {
+  const a = await ask("Cashier name: who is selling on this tablet? (printed on the receipt)", store.get("cashier", {}).name || "");
+  if (a !== null && a.trim()) setCashier(a);
+  return myCashier();
+}
 async function api(path, body, ms) {
   const [p, q] = path.split("?");
   if (WITH_COUNTER.has(p) && body && !body.counter) body = {...body, counter: myCounter()};
+  if (p === "/api/sale" && body && !body.cashier && myCashier()) body = {...body, cashier: myCashier()};
   if (Local.cloudOnly(p)) { const r = await remoteApi(p, body, ms); syncSoon(); return r; }
   const out = await Local.call(p, body || Object.fromEntries(new URLSearchParams(q || "")));
   if (Local.pending()) syncSoon();
@@ -1373,7 +1384,12 @@ const pay = run(async () => {
     $("#cash").value = cash; renderCart();
   }
   if (cash < due) return toast(`Cash received (${peso(cash)}) is less than ${via ? "the rest to pay" : "the total"} (${peso(due)})`, true);
-  const sale = {uid: newUid(), ts: localTime(), cash,
+  if (!myCashier()) {
+    paying = true;
+    try { await askCashier(); } finally { paying = false; }
+    if (!myCashier()) return toast("Enter the cashier's name to finish the sale", true);
+  }
+  const sale = {uid: newUid(), ts: localTime(), cash, cashier: myCashier(),
                 ...(later ? {credit_to: who} : {}), ...(via ? {pay_via: via, epay, epay_ref: ref} : {}), items: cart.map(({id, qty, price, name}) => { const p = S.products.find(x => x.id === id); return {id, qty, price, name, seller_id: p?.seller_id ?? null, cost: p?.cost ?? null}; })};
   paying = true;
   try { lastSale = {...await api("/api/sale", sale), id: receiptNo(sale)}; }  // saved on this device at once
@@ -1468,7 +1484,7 @@ function receiptHTML(s, label) {
   const logo = receiptLogo();
   return `<div class="receipt"><div style="text-align:center">${logo ? `<img src="${logoURL(logo)}" alt="" style="width:${Math.round(logo.w / 384 * 100)}%;display:block;margin:0 auto 4px;image-rendering:pixelated">` : ""}<b>${esc(storeName())}</b><br>
     ${st.receipt_address ? esc(st.receipt_address) + "<br>" : ""}${st.receipt_phone ? esc(st.receipt_phone) + "<br>" : ""}
-    ${s.ts.replace("T", " ")} · #${s.id}${s.refund_of ? "<br><b>*** REFUND ***</b>" : ""}${label ? `<br><b>*** ${label} ***</b>` : ""}</div><hr><table style="width:100%">
+    ${s.ts.replace("T", " ")} · #${s.id}${s.cashier ? `<br>Cashier: ${esc(s.cashier)}` : ""}${s.refund_of ? "<br><b>*** REFUND ***</b>" : ""}${label ? `<br><b>*** ${label} ***</b>` : ""}</div><hr><table style="width:100%">
     ${s.items.map(i => `<tr><td>${esc(i.name)}<br>&nbsp;${i.qty} x ${peso(i.price)}</td><td class="num" style="vertical-align:bottom">${peso(i.qty * i.price)}</td></tr>`).join("")}
     </table><hr><table style="width:100%"><tr><td>TOTAL</td><td class="num"><b>${peso(s.total)}</b></td></tr>
     ${s.epay > 0 ? `<tr><td>${esc(s.pay_via)}</td><td class="num">${peso(s.epay)}</td></tr><tr><td colspan="2">&nbsp;Ref ${esc(s.epay_ref)}</td></tr>` : ""}
@@ -1523,6 +1539,7 @@ function receiptBytes(s, label = "") {
   if (logo) { t.center(1); t.image(logo); }
   storeHeader(t);
   t.line(`${String(s.ts).replace("T", " ").slice(0, 16)}  #${s.id}`);
+  if (s.cashier) t.text(`Cashier: ${s.cashier}`);
   if (s.refund_of) { t.bold(1); t.line("*** REFUND ***"); t.bold(0); }
   if (label) { t.bold(1); t.line(`*** ${label} ***`); t.bold(0); }
   t.center(0); t.rule();
@@ -2351,7 +2368,7 @@ const RCPT_SAMPLES = {
 let rcptSample = "Cash sale";
 function sampleReceipt(name) {
   const items = [{name: "Coca-Cola 1.5L", qty: 2, price: 75}, {name: "Chicharon Special Spicy Vinegar Flavor 100g", qty: 3, price: 25}];
-  const base = {id: "A1B2C3", ts: localTime(), total: 225, items};
+  const base = {id: "A1B2C3", ts: localTime(), total: 225, items, cashier: myCashier() || "Ana"};
   if (name === "Refund") return {...base, total: -75, cash: 0, epay: 0, change: 75, refund_of: "xxxxa1b2c3", reason: "Customer returned the item", items: [{name: "Coca-Cola 1.5L", qty: -1, price: 75}]};
   const x = RCPT_SAMPLES[name];
   return {...base, ...x, change: r2(x.cash + x.epay - 225)};
@@ -2683,6 +2700,7 @@ function renderDrawer() {
   const many = (D.others || []).length > 0 || D.past.some(p => p.counter !== me) || me !== "Counter 1";  // more than one till
   const last = D.past.find(p => p.counter === me), lastI = D.past.indexOf(last);
   $("#ctag").hidden = !many; $("#ctag").textContent = me;
+  renderCashier();  // a new day: asks again at the first sale
   $("#drawerWho").hidden = !many;
   $("#drawerWho").innerHTML = `This is <b>${esc(me)}</b>'s drawer.` + ((D.others || []).length ? " Open on other counters: "
     + D.others.map(o => `${esc(o.counter)} (expected ${peso(o.expected)})`).join(" · ") : "");
@@ -2854,6 +2872,8 @@ const printOverview = run(async () => {
 });
 
 // ---------- settings ----------
+$("#cashierTag").onclick = run(async () => { const n = await askCashier(); if (n) toast(`Cashier: ${n}`); });
+renderCashier();
 $("#counterName").onchange = run(async e => {
   const v = e.target.value.trim().slice(0, 30);
   if (S.drawer?.current && v !== (store.get("counter", "").trim())) {

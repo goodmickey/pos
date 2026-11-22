@@ -11,7 +11,7 @@ const DEFAULT_NOTIFY_DAYS = 3;  // used when the seller gave no notify date
 const SHEETS = {
   Products: ["id", "barcode", "name", "price", "stock", "seller_id", "expiry", "mfg_date", "notify_on", "photo_at", "cost", "category", "fav", "codes"],  // cost: what the store paid per piece; fav: 1 = starred on the Sell screen; codes: more barcodes of the same item, comma-separated
   Sellers: ["id", "name", "email", "phone", "shelf", "rent", "low_stock", "rent_start", "renew_answer", "renew_for", "renew_at", "commission", "deleted"],  // commission: % the store keeps of their sales
-  Sales: ["id", "uid", "ts", "total", "cash", "pay_via", "epay", "epay_ref", "refund_of", "reason", "credit_to", "counter"],  // pay_via/epay: GCash, Maya...; refund_of: uid
+  Sales: ["id", "uid", "ts", "total", "cash", "pay_via", "epay", "epay_ref", "refund_of", "reason", "credit_to", "counter", "cashier"],  // cashier: who was selling (printed on the receipt)  // pay_via/epay: GCash, Maya...; refund_of: uid
   SaleItems: ["sale_id", "product_id", "name", "seller_id", "qty", "price", "cost"],  // cost at the time of the sale
   Alerts: ["product_id", "kind", "ref"],
   Emails: ["id", "to_addr", "subject", "body", "created", "sent", "error", "seller_id"],
@@ -502,12 +502,12 @@ function sale_(d) {
   if (via && !refundOf && ref.length < 4) bad_("Enter the " + via + " reference number (at least the last 4 digits)");
   const cash = refundOf || creditTo ? 0 : via ? Number(d.cash) || 0 : Number(d.cash) || total;  // cash received (older apps always sent it)
   const ts = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(d.ts || "") ? d.ts.slice(0, 19) : now_();
-  const id = nextId_(sales);
-  insert_("Sales", {id: id, uid: uid, ts: ts, total: total, cash: cash, pay_via: via, epay: epay || null, epay_ref: ref || null, refund_of: refundOf, reason: reason, credit_to: creditTo, counter: counter_(d.counter)});
+  const id = nextId_(sales), cashier = String(d.cashier || "").trim().slice(0, 40) || null;
+  insert_("Sales", {id: id, uid: uid, ts: ts, total: total, cash: cash, pay_via: via, epay: epay || null, epay_ref: ref || null, refund_of: refundOf, reason: reason, credit_to: creditTo, counter: counter_(d.counter), cashier: cashier});
   insertMany_("SaleItems", lines.map(l => ({sale_id: id, product_id: l.id, name: l.name, seller_id: l.seller_id, qty: l.qty, price: l.price, cost: l.cost})));
   const restock = !refundOf || d.restock !== false;  // refunded goods go back on the shelf unless spoiled / damaged
   lines.forEach(l => { if (l.p && restock) update_("Products", Object.assign(l.p, {stock: l.p.stock - l.qty})); });
-  return {id: id, ts: ts, total: total, cash: cash, pay_via: via, epay: epay, epay_ref: ref, refund_of: refundOf, reason: reason, credit_to: creditTo,
+  return {id: id, ts: ts, total: total, cash: cash, cashier: cashier, pay_via: via, epay: epay, epay_ref: ref, refund_of: refundOf, reason: reason, credit_to: creditTo,
           change: creditTo ? 0 : Math.round((cash + epay - total) * 100) / 100,  // for a refund: the cash given back
           items: lines.map(l => ({name: l.name, qty: l.qty, price: l.price}))};
 }
