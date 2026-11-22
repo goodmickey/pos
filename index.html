@@ -989,7 +989,7 @@ function askNow(text, value, type) {
     // Answer on the button press itself (Enter = OK): some browsers deliver the dialog's close event late
     $("#askForm").onsubmit = e => { e.preventDefault(); d.close(); ok(e.submitter?.value === "ok" ? i.value : null); };
     d.oncancel = () => ok(null);  // Esc
-    d.showModal(); i.focus();
+    d.showModal(); i.focus(); if (value) i.select();  // a suggested answer: typing replaces it
   });
 }
 const askPassword = () => askPassword.p ||
@@ -3106,6 +3106,7 @@ async function tick() {
   for (const s of old) await Local.addOp("/api/sale", s);
   if (old.length) store.set("queue", []);
   tick(); setInterval(tick, 30000);
+  askCashier().then(n => n && toast(`Cashier: ${n}`)).catch(() => {});  // every time the app opens: who is selling now
   try { localStorage.removeItem("posTrying"); } catch {}  // this version started fine (see app-build.js)
   if (window.APP_VERSION && store.get("justUpdated", false)) {  // a Software update just finished: show what it changed
     store.set("justUpdated", false);
