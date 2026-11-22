@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#f5f6f8">
 <script>
 // Light / dark / automatic (light 6 AM to 6 PM on this device's clock) / follow the device: set before the page draws, so it never flashes
 window.themeFor = function (mode) {
@@ -19,20 +19,32 @@ try { document.documentElement.dataset.theme = themeFor(JSON.parse(localStorage.
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
-/* Look and feel inspired by YouTube: flat surfaces, neutral greys, pill buttons and chips; light and dark themes.
+/* Look and feel: calm blue-grey neutrals, one slate-blue accent for the main action; light and dark themes.
    Colors are tokens: :root is light, [data-theme=dark] is dark (chosen in Settings > Appearance). */
 :root{color-scheme:light;
-  --page:#f9f9f9;--bg:#fff;--panel:#fff;--raised:#fff;--ink:#0f0f0f;--muted:#606060;--line:rgba(0,0,0,.1);--line2:rgba(0,0,0,.2);
-  --chip:rgba(0,0,0,.05);--chip2:rgba(0,0,0,.1);--field:#fff;--fieldline:#8f8f8f;--track:#8a8a8a;
-  --strong:#0f0f0f;--onstrong:#fff;--accent:#065fd4;--red:#ff0033;--alert:#cc0000;--good:#137333;--goodsoft:rgba(19,115,51,.12);
-  --warn:#a14a07;--warnsoft:rgba(180,83,9,.12);--bad:#cc0000;--badsoft:rgba(204,0,0,.08);--shade:0 4px 32px rgba(0,0,0,.16)}
-/* Every text/background pair is at least 4.5:1 (WCAG AA), controls and borders 3:1, in both themes.
+  --page:#eceef1;--bg:#f5f6f8;--panel:#fbfbfc;--raised:#fdfdfe;--ink:#1b2230;--muted:#566070;--line:#dde1e7;--line2:#848d9b;
+  --chip:#e6e9ee;--chip2:#d9dee5;--field:#fdfdfe;--fieldline:#7b8494;--track:#7b8494;
+  --strong:#1b2230;--onstrong:#fbfbfc;--accent:#2a5db0;--red:#ff0033;--alert:#b3261e;
+  --good:#1d6b3a;--goodsoft:#e2f0e6;--warn:#8a4600;--warnsoft:#fbecd6;--bad:#b3261e;--badsoft:#fae6e3;
+  --primary:#2a5db0;--primaryhi:#234f97;--onprimary:#fbfbfc;--primarysoft:#dbe6f7;--onprimarysoft:#1f4a8f;
+  --ring:rgba(42,93,176,.28);--focus:#2a5db0;
+  --radius:10px;--radius-sm:6px;--radius-lg:14px;--sidebar:#f5f6f8;
+  --elev1:0 1px 2px rgba(27,34,48,.06),0 1px 3px rgba(27,34,48,.05);
+  --elev2:0 2px 6px rgba(27,34,48,.08),0 8px 24px rgba(27,34,48,.08);
+  --shade:0 12px 40px rgba(27,34,48,.18)}
+/* Every text/background pair is at least 4.5:1 (WCAG AA), field borders and toggles 3:1, in both themes.
    --red is the logo red (icons, large text only); white text sits on --alert. */
 :root[data-theme=dark]{color-scheme:dark;
-  --page:#0f0f0f;--bg:#0f0f0f;--panel:#1f1f1f;--raised:#282828;--ink:#f1f1f1;--muted:#aaa;--line:rgba(255,255,255,.1);--line2:rgba(255,255,255,.2);
-  --chip:rgba(255,255,255,.1);--chip2:rgba(255,255,255,.2);--field:#121212;--fieldline:#6b6b6b;--track:#777777;
-  --strong:#f1f1f1;--onstrong:#0f0f0f;--accent:#3ea6ff;--red:#ff0033;--good:#4cc764;--goodsoft:rgba(76,199,100,.15);
-  --warn:#f2b84b;--warnsoft:rgba(242,184,75,.18);--bad:#ff8a80;--badsoft:rgba(255,78,69,.15);--shade:0 4px 32px rgba(0,0,0,.6)}
+  --page:#121519;--bg:#161a1f;--panel:#1c2027;--raised:#252a32;--ink:#e4e7ec;--muted:#9ea6b3;--line:#2c323b;--line2:#6b7482;
+  --chip:#2a3039;--chip2:#353c47;--field:#15191e;--fieldline:#6b7482;--track:#6b7482;
+  --strong:#e4e7ec;--onstrong:#1b2230;--accent:#8fb3ee;--red:#ff0033;--alert:#c4362c;
+  --good:#6fcf8e;--goodsoft:#1e3327;--warn:#f0b95a;--warnsoft:#3a2f1a;--bad:#ff9a8f;--badsoft:#3e2326;
+  --primary:#8fb3ee;--primaryhi:#a6c3f2;--onprimary:#10213d;--primarysoft:#22324d;--onprimarysoft:#b9d0f5;
+  --ring:rgba(143,179,238,.35);--focus:#8fb3ee;
+  --sidebar:#161a1f;
+  --elev1:0 1px 2px rgba(0,0,0,.35);
+  --elev2:0 2px 6px rgba(0,0,0,.35),0 8px 24px rgba(0,0,0,.35);
+  --shade:0 12px 40px rgba(0,0,0,.55)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{background:var(--page)}
@@ -439,6 +451,211 @@ label.check input{width:22px;min-height:22px;flex:none;accent-color:var(--accent
   button.sm,.copies button,.copies input,.restock,button.badge{min-height:44px;min-width:44px}.paywith button{min-height:44px}}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}  /* keyboard / scanner users see where they are */
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.tile:active{transform:none}}
+
+/* ===== Calm counter theme (overrides; tokens above) ===== */
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+h3{font-weight:600}h4{font-weight:600}
+.pagehead h2{font-weight:600;letter-spacing:-.4px}
+
+/* header + side menu */
+.top{background:var(--bg);border-bottom:1px solid var(--line)}
+.side{background:var(--sidebar)}
+@media(min-width:701px){.side{border-right:1px solid var(--line)}}
+nav button{border-radius:var(--radius);color:var(--muted);font-weight:500}
+nav button:hover{background:var(--chip);color:var(--ink)}
+nav button.on,nav button.on:hover{background:var(--primarysoft);color:var(--onprimarysoft);font-weight:600}
+#net{border-radius:var(--radius);background:var(--chip)}
+
+/* buttons */
+button{border-radius:var(--radius);font-weight:500;transition:background .15s,box-shadow .15s,color .15s}
+button.primary,.pay,.restock.need{background:var(--primary);color:var(--onprimary)}
+button.primary:hover,.pay:hover,.restock.need:hover{background:var(--primaryhi);opacity:1}
+button.primary:active,.pay:active{transform:translateY(1px)}
+button.danger{color:var(--bad);background:var(--chip)}
+button.danger:hover{background:var(--badsoft)}
+.ghost{background:none;color:var(--muted)}
+.ghost:hover{background:var(--badsoft);color:var(--bad)}
+button.sm{border-radius:8px}
+.delyes{background:var(--alert);color:#fff}.delyes:hover{background:var(--alert);filter:brightness(.92);opacity:1}
+.photofield label.btn,.logobtn{border-radius:var(--radius)}
+
+/* chips: selected = primary */
+.chips button{border-radius:var(--radius);background:var(--chip)}
+.chips button[aria-pressed=true],.chips button[aria-pressed=true]:hover{background:var(--primary);color:var(--onprimary)}
+.ctag{border-radius:var(--radius-sm)}
+
+/* inputs */
+input,select,textarea{border-radius:var(--radius);border-color:var(--fieldline);background:var(--field)}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary);box-shadow:0 0 0 3px var(--ring)}
+.searchbar{border-radius:var(--radius-lg);box-shadow:var(--elev1)}
+.searchbar:focus-within,.search:focus-within,.cashbox:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px var(--ring)}
+.search{border-radius:var(--radius)}
+.cashbox{border-radius:var(--radius)}
+#scan:focus,.search input:focus,.cashbox input:focus{box-shadow:none}
+
+/* surfaces */
+.card,.kpi,.scard,#rsellers .renter{border-radius:var(--radius-lg);border-color:var(--line);box-shadow:var(--elev1)}
+.scroll{border-radius:var(--radius-lg);background:var(--panel)}
+.kpi b{font-weight:700;letter-spacing:-.01em}
+.kpi.lead{border-color:var(--good)}
+.kpi.click:hover{border-color:var(--line2);box-shadow:var(--elev2)}
+.scard .nums div,.dlast div,.rsum div,.cntsum,.donesum,#appNotes,.scanres{border-radius:var(--radius)}
+
+/* product tiles */
+.tile{border-radius:var(--radius-lg);border:1px solid var(--line);background:var(--panel);box-shadow:var(--elev1);transition:box-shadow .15s,border-color .15s}
+.tile:hover{background:var(--panel);border-color:var(--line2);box-shadow:var(--elev2)}
+.tile:active{transform:scale(.98);box-shadow:var(--elev1)}
+.tile b{font-weight:500}
+.tfoot .price{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.pimg{border-radius:var(--radius)}
+
+/* stock pills + badges */
+.stock,.badge{border-radius:var(--radius-sm);font-weight:600;font-size:12px;padding:3px 8px}
+.stock.low,.badge.low{background:var(--warnsoft);color:var(--warn)}
+.stock.bad,.badge.bad{background:var(--badsoft);color:var(--bad)}
+.badge.good{background:var(--goodsoft);color:var(--good)}
+button.badge{border-radius:var(--radius-sm)}
+
+/* ticket (cart) */
+.ticket{border-radius:var(--radius-lg);box-shadow:var(--elev1)}
+.ticket-head b{font-weight:600}
+.ticket-foot{background:var(--bg)}
+.stepper{border-radius:var(--radius);background:var(--chip)}
+.stepper span{font-weight:600}
+.total,.change b,.donechange b{font-weight:700;letter-spacing:-.01em}
+.paywith{border-radius:var(--radius);background:var(--chip)}
+.paywith button[aria-pressed=true]{background:var(--panel);color:var(--primary);font-weight:600;box-shadow:var(--elev1)}
+.quickcash button{border-radius:8px;background:var(--panel);border:1px solid var(--line2)}
+.quickcash button:hover{background:var(--chip)}
+.pay{border-radius:var(--radius-lg);min-height:56px;font-size:18px;font-weight:600;box-shadow:var(--elev1)}
+.pay:disabled{background:var(--chip);color:var(--muted);box-shadow:none;transform:none}
+
+/* tables */
+th{font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--muted);background:var(--panel)}
+tbody tr:hover{background:var(--chip)}
+.dayrow td{background:var(--bg)}
+.totalrow td{border-top:2px solid var(--line2)}
+
+/* tabs (reports) */
+.tabs button{border-radius:0}
+.tabs button.on{color:var(--primary);font-weight:600;box-shadow:inset 0 -3px 0 var(--primary)}
+
+/* dialogs */
+dialog{border-radius:16px;background:var(--raised);box-shadow:var(--shade)}
+dialog::backdrop{background:rgba(18,21,25,.45)}
+.formdlg .dlghead h3{font-weight:600}
+.dlgfoot{border-top:1px solid var(--line)}
+#toast{border-radius:var(--radius)}
+
+/* settings */
+.setnav button{border-radius:var(--radius);color:var(--muted);font-weight:500}
+.setnav button:hover{color:var(--ink)}
+.setnav button.on{background:var(--primarysoft);color:var(--onprimarysoft);font-weight:600}
+.setrow b{font-weight:500}
+.switch:checked{background:var(--primary)}
+.themeopts button{border-radius:var(--radius-lg)}
+.themeopts button[aria-pressed=true]{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}
+.tp-light{background:linear-gradient(#f5f6f8 0 22%,#eceef1 22% 100%)}
+.tp-dark{background:linear-gradient(#161a1f 0 22%,#1c2027 22% 100%)}
+.tp-auto{background:linear-gradient(90deg,#f5f6f8 0 50%,#161a1f 50% 100%)}
+.tp-system{background:linear-gradient(135deg,#f5f6f8 0 50%,#161a1f 50% 100%)}
+
+/* misc */
+.dnote{border-radius:var(--radius)}
+.share i{background:var(--primary)}
+.linkbtn{color:var(--primary)}
+.payrow,.rentrow{border-radius:var(--radius)}
+
+/* focus ring: visible for keyboard / scanner focus, not for taps */
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:0}
+
+/* re-apply earlier media rules these overrides would otherwise beat */
+@media(max-width:700px){nav button.on,nav button.on:hover{background:none;color:var(--primary);font-weight:700}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.tile:active,button.primary:active,.pay:active{transform:none}}
+
+/* ===== Cashier usability (touch tablets) ===== */
+@media (hover:none){
+  nav button:hover,.setnav button:hover,.tabs button:hover,.stepper button:hover,.copies button:hover,.iconbtn:hover{background:none}
+  nav button.on,nav button.on:hover,.setnav button.on,.setnav button.on:hover{background:var(--primarysoft);color:var(--onprimarysoft)}
+  .tile:hover{background:var(--panel);border-color:var(--line);box-shadow:var(--elev1)}
+  tbody tr:hover{background:none}
+  button.primary:hover,.pay:hover,.delyes:hover{opacity:1}
+}
+nav button.on svg.i{stroke-width:2.3}
+body.navmini nav button.on{box-shadow:inset 3px 0 0 var(--primary)}
+body.navmini nav button{font-size:12px}
+.ctagbtn{min-height:36px;padding:6px 12px;border-radius:var(--radius);font-size:13px;display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:var(--ink)}
+@media(pointer:coarse){
+  .ctagbtn{min-height:44px}
+  .quickcash button{min-height:48px;font-size:15px;font-weight:600}
+  .chips button{min-height:44px}
+  .toolbar select,.search input,.rdates input,.lsize select{min-height:44px}
+  .paywith button{min-height:46px}
+  #owners button{min-height:44px}
+}
+/* favorite star: a big target, so a miss doesn't add the item to the sale */
+.tile .fav{width:44px;height:44px;font-size:22px;border-radius:50%}
+.tile .orow{min-height:44px;margin:-12px -8px -10px 0}
+.tile .fav.on{color:#b45309}
+:root[data-theme=dark] .tile .fav.on{color:#f0b95a}
+/* owner row vs category row: labelled, owner row quieter, both show they scroll */
+#owners::before,#cats::before{flex:none;align-self:center;width:58px;font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--muted)}
+#owners::before{content:"Owner"}
+#cats::before{content:"Type"}
+#owners button{background:none;box-shadow:inset 0 0 0 1px var(--line2);min-height:36px;padding:6px 12px;font-size:13px}
+#owners button[aria-pressed=true],#owners button[aria-pressed=true]:hover{background:var(--primarysoft);color:var(--onprimarysoft);box-shadow:inset 0 0 0 2px var(--primary)}
+#cats{margin-top:8px}
+#owners,#cats{padding-right:40px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
+/* tiles: no letter placeholder (the owner dot carries the colour), so names have room */
+.tile .pimg.ini{display:none}
+.tile .pimg{width:40px;height:40px}
+.tile b{font-size:15px;line-height:1.25}
+.tile.off{background:transparent;border-style:dashed;box-shadow:none}
+.tiles>p{text-align:center;padding:48px 16px;font-size:15px}
+/* ticket: total first, then Charge */
+.ticket-foot .sumrow:first-child span:first-child{font-size:16px}
+.total{font-size:36px;line-height:1.1}
+.change b{font-size:26px}
+#change:not(.good):not(.bad){font-size:18px;font-weight:400;color:var(--muted)}
+#change.good,#change.bad{font-size:34px}  /* cash entered: the change to hand back is the number the cashier reads out */
+.pay{min-height:60px;font-size:20px;font-weight:700}
+.paywith button{font-size:13px;white-space:nowrap}
+.paywith button[aria-pressed=true]{color:var(--onprimarysoft);background:var(--primarysoft);font-weight:600;box-shadow:inset 0 0 0 2px var(--primary)}
+.ticket-items td.num{min-width:88px;font-weight:600;font-size:15px}
+.ticket-items td:nth-child(2){width:1%;white-space:nowrap}
+.lname{font-size:14px;line-height:1.25}
+.searchbar{min-height:52px;border-width:2px;border-color:var(--line2)}
+.ticket-head{min-height:60px}
+#clear{color:var(--bad);margin-left:12px}
+.ticket-items:has(.empty){display:grid;place-items:center}
+/* headers, KPIs, tables */
+h3{font-size:17px;font-weight:600}
+.kpi.click{position:relative;padding-right:32px}
+.kpi.click::after{content:"\203A";position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:24px;color:var(--muted)}
+.stockcell .badge{min-width:64px;text-align:center}
+.scroll td[colspan].muted,#dpast td.muted{text-align:center;padding:32px 14px}
+/* seller cards */
+.scard .nums span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scard .nums b{font-size:15px}
+.scard .acts [data-del]{margin-left:auto}
+.scard .acts .badge{flex-basis:100%;margin-right:0;text-align:center}
+/* dialogs: Save stays in view with the keyboard up */
+.formdlg{max-height:calc(100dvh - 24px)}
+.formdlg .dlgfoot{position:sticky;bottom:0;z-index:1;background:var(--raised);margin-top:4px}
+.formdlg .dlghead{position:sticky;top:0;z-index:1;background:var(--raised)}
+#qtyDlg{width:min(440px,92vw)}
+#doneDlg .pay{min-height:60px}
+.donechange b{font-size:36px}
+/* small things */
+@media(min-width:701px){body.navmini #toast{left:100px}body:not(.navmini) #toast{left:264px}}
+#net:not(.off){background:none}
+.setrow .ctl input{flex:1 1 240px}
+.setrow .ctl{row-gap:6px}
+#rout .linkbtn{color:var(--ink)}
+#rout .linkbtn:hover{color:var(--primary)}
+.lhow small{font-size:14px;color:var(--ink)}
+.dclosed h3{font-size:18px}
 
 /* printing: always black on white, whatever the screen theme */
 #print{display:none}
@@ -1098,7 +1315,7 @@ function applyTheme() {
   const mode = store.get("theme", "light"), theme = themeFor(mode);
   document.documentElement.dataset.theme = theme;
   document.querySelectorAll("#themePick button").forEach(b => b.setAttribute("aria-pressed", b.dataset.theme === mode));
-  $('meta[name="theme-color"]').content = theme === "dark" ? "#0f0f0f" : "#ffffff";
+  $('meta[name="theme-color"]').content = theme === "dark" ? "#161a1f" : "#f5f6f8";
   window.Capacitor?.Plugins?.SystemBars?.setStyle?.({style: theme === "dark" ? "DARK" : "LIGHT"}).catch?.(() => {});  // Android status bar icons
 }
 $("#themePick").onclick = e => { const b = e.target.closest("button"); if (b) { store.set("theme", b.dataset.theme); applyTheme(); } };
