@@ -1484,7 +1484,7 @@ function receiptHTML(s, label) {
   const logo = receiptLogo();
   return `<div class="receipt"><div style="text-align:center">${logo ? `<img src="${logoURL(logo)}" alt="" style="width:${Math.round(logo.w / 384 * 100)}%;display:block;margin:0 auto 4px;image-rendering:pixelated">` : ""}<b>${esc(storeName())}</b><br>
     ${st.receipt_address ? esc(st.receipt_address) + "<br>" : ""}${st.receipt_phone ? esc(st.receipt_phone) + "<br>" : ""}
-    ${s.ts.replace("T", " ")} · #${s.id}${s.cashier ? `<br>Cashier: ${esc(s.cashier)}` : ""}${s.refund_of ? "<br><b>*** REFUND ***</b>" : ""}${label ? `<br><b>*** ${label} ***</b>` : ""}</div><hr><table style="width:100%">
+    Date: ${s.ts.replace("T", " ").slice(0, 16)}<br>Receipt No: <b>${esc(s.id)}</b>${s.cashier ? `<br>Cashier: ${esc(s.cashier)}` : ""}${s.refund_of ? "<br><b>*** REFUND ***</b>" : ""}${label ? `<br><b>*** ${label} ***</b>` : ""}</div><hr><table style="width:100%">
     ${s.items.map(i => `<tr><td>${esc(i.name)}<br>&nbsp;${i.qty} x ${peso(i.price)}</td><td class="num" style="vertical-align:bottom">${peso(i.qty * i.price)}</td></tr>`).join("")}
     </table><hr><table style="width:100%"><tr><td>TOTAL</td><td class="num"><b>${peso(s.total)}</b></td></tr>
     ${s.epay > 0 ? `<tr><td>${esc(s.pay_via)}</td><td class="num">${peso(s.epay)}</td></tr><tr><td colspan="2">&nbsp;Ref ${esc(s.epay_ref)}</td></tr>` : ""}
@@ -1538,7 +1538,8 @@ function receiptBytes(s, label = "") {
   const t = ticket(), m = t.money, logo = receiptLogo();
   if (logo) { t.center(1); t.image(logo); }
   storeHeader(t);
-  t.line(`${String(s.ts).replace("T", " ").slice(0, 16)}  #${s.id}`);
+  t.line(`Date: ${String(s.ts).replace("T", " ").slice(0, 16)}`);
+  t.bold(1); t.line(`Receipt No: ${s.id}`); t.bold(0);
   if (s.cashier) t.text(`Cashier: ${s.cashier}`);
   if (s.refund_of) { t.bold(1); t.line("*** REFUND ***"); t.bold(0); }
   if (label) { t.bold(1); t.line(`*** ${label} ***`); t.bold(0); }
