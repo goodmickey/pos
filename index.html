@@ -585,7 +585,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:0}
 nav button.on svg.i{stroke-width:2.3}
 body.navmini nav button.on{box-shadow:inset 3px 0 0 var(--primary)}
 body.navmini nav button{font-size:12px}
-.ctagbtn{min-height:36px;padding:6px 12px;border-radius:var(--radius);font-size:13px;display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:var(--ink)}
+.ctagbtn{white-space:nowrap;flex:none;min-height:36px;padding:6px 12px;border-radius:var(--radius);font-size:13px;display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:var(--ink)}
 @media(pointer:coarse){
   .ctagbtn{min-height:44px}
   .quickcash button{min-height:48px;font-size:15px;font-weight:600}
@@ -650,12 +650,235 @@ h3{font-size:17px;font-weight:600}
 /* small things */
 @media(min-width:701px){body.navmini #toast{left:100px}body:not(.navmini) #toast{left:264px}}
 #net:not(.off){background:none}
-.setrow .ctl input{flex:1 1 240px}
+.setrow .ctl input:not([type=checkbox]):not([type=radio]){flex:1 1 240px}
 .setrow .ctl{row-gap:6px}
 #rout .linkbtn{color:var(--ink)}
 #rout .linkbtn:hover{color:var(--primary)}
 .lhow small{font-size:14px;color:var(--ink)}
 .dclosed h3{font-size:18px}
+
+/* ===== Page: drawer ===== */
+#drawer .dwho{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin:-6px 0 14px;font-size:14px}
+#drawer .dwho[hidden]{display:none}
+#drawer .dwho svg.i{width:20px;height:20px;color:var(--muted)}
+#drawer .dothers{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#drawer .dchip{background:var(--chip);color:var(--ink);border-radius:var(--radius-sm);padding:3px 8px;font-size:13px;font-variant-numeric:tabular-nums}
+#drawer .dhero{padding:20px 22px;border-left:6px solid var(--line2)}
+#drawer .dhero.open{border-left-color:var(--good)}
+#drawer .dhero.stale{border-color:var(--warn);border-left-color:var(--warn)}
+#drawer .dstate{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-bottom:14px;font-size:14px}
+#drawer .dpill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px 4px 8px;border-radius:999px;font-size:13px;font-weight:600;background:var(--chip);color:var(--muted)}
+#drawer .dpill svg.i{width:16px;height:16px;stroke-width:2.2}
+#drawer .dhero.open .dpill{background:var(--goodsoft);color:var(--good)}
+#drawer .dhero.stale .dpill{background:var(--warnsoft);color:var(--warn)}
+#drawer .dwarn{margin:-4px 0 16px;padding:10px 12px;border-radius:var(--radius);background:var(--warnsoft);color:var(--ink);font-size:14px}
+#drawer .dmain{display:flex;justify-content:space-between;align-items:center;gap:16px 24px;flex-wrap:wrap}
+#drawer .dexp span{display:block;font-size:14px;color:var(--muted)}
+#drawer .dexp b{display:block;font-size:40px;font-weight:700;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#drawer .dexp small{display:block;font-size:13px;color:var(--muted)}
+#drawer .dhero .dacts{align-items:center}
+#drawer .dhero .dacts button{min-height:48px}
+#drawer .dhero .dbig{min-height:52px;padding:0 24px;font-size:16px;font-weight:600}
+#drawer .dcalc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+#drawer .dcalc div{background:var(--chip);border-radius:var(--radius);padding:10px 12px;min-width:0}
+#drawer .dcalc span,#drawer .dcalc small{display:block;font-size:13px;color:var(--muted)}
+#drawer .dcalc em{font-style:normal;font-weight:700;color:var(--ink);margin-right:5px}
+#drawer .dcalc b{display:block;font-size:18px;margin:2px 0;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#drawer .dew{margin:12px 0 0;font-size:14px}
+#drawer .dsub{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin-bottom:12px}
+#drawer .dsub h3{margin:0}
+#drawer .dsub>.muted{font-size:14px}
+#drawer .dtot{margin-left:auto;font-size:18px;font-variant-numeric:tabular-nums}
+#drawer .crgrp{padding:12px 0 4px;border-top:1px solid var(--line2)}
+#drawer .crgrp .crwho{margin-top:0;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+#drawer .crline b{font-size:16px;font-variant-numeric:tabular-nums}
+#drawer .dempty{margin:0;padding:12px;border-radius:var(--radius);background:var(--chip)}
+#drawer .dpastcard{box-shadow:none}
+#drawer .dpastcard h3{font-size:15px;color:var(--muted)}
+#drawer .dpastcard .dsub>.muted{font-size:13px}
+@media(max-width:900px){#drawer .dcalc{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){#drawer .dexp b{font-size:32px}#drawer .dhero .dacts{width:100%}#drawer .dhero .dbig{flex:1 1 100%}}
+
+/* ===== Page: products ===== */
+#pchips .n{margin-left:6px;font-weight:700;font-variant-numeric:tabular-nums}
+#pchips .n:empty{display:none}
+#pcount{margin:0 0 8px;font-size:13px}
+#pkpis .kpi.hot b{color:var(--warn)}
+#pkpis .kpi.on{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+#products td.num{font-variant-numeric:tabular-nums}
+#plist .thumbcell .pimg{width:44px;height:44px}
+#plist .thumbcell b{font-weight:600}
+#plist tr.st-bad td:first-child{box-shadow:inset 4px 0 var(--bad)}
+#plist tr.st-low td:first-child{box-shadow:inset 4px 0 var(--warn)}
+#plist .restock{min-width:36px;min-height:36px;font-size:17px}
+@media(pointer:coarse){#plist .restock{min-width:48px;min-height:48px}}
+.pcat{display:inline-block;font-size:13px;padding:3px 8px;border-radius:var(--radius-sm);background:var(--chip);color:var(--ink);white-space:nowrap}
+#pform .fsec{margin-top:6px;padding-top:12px;border-top:1px solid var(--line)}
+#pform .fsec:first-of-type{border-top:0;padding-top:0;margin-top:0}
+/* phones: the Category column shifts the old rule (hide 2 and 5); show Item, Price, Stock */
+@media(max-width:700px){#products th:nth-child(5),#products td:nth-child(5){display:table-cell}
+  #products th:nth-child(2),#products td:nth-child(2),#products th:nth-child(3),#products td:nth-child(3),#products th:nth-child(6),#products td:nth-child(6){display:none}}
+
+/* ===== Page: sellers ===== */
+#sellers .scards{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;align-items:start}
+#sellers .scard{gap:12px;padding:16px;position:relative}
+#sellers .scard.need{border-color:var(--warn);box-shadow:inset 4px 0 0 var(--warn),var(--elev1)}
+#sellers .shead{align-items:flex-start}
+#sellers .shead .who{flex:1;min-width:0}
+#sellers .shead .who b{font-size:17px;font-weight:600;overflow-wrap:anywhere}
+#sellers .contact{margin-top:2px;overflow-wrap:anywhere}
+#sellers .badge.shelf{flex:none;font-size:13px;padding:6px 10px;background:var(--chip);color:var(--ink)}
+#sellers .badge.shelf b{display:inline;font-size:15px;font-weight:700}
+#sellers .needs{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--warn);margin:-4px 0 -2px}
+#sellers .needs svg.i{width:18px;height:18px}
+#sellers .payrow{padding:12px 14px;background:var(--raised);font-variant-numeric:tabular-nums}
+#sellers .payrow b{display:block;font-size:24px;font-weight:700;line-height:1.2;margin-top:2px}
+#sellers .payrow small{display:block;font-size:12px;color:var(--muted)}
+#sellers .payrow button{min-height:48px;padding:10px 20px}
+#sellers .payrow.owed{border-color:var(--good);background:var(--goodsoft)}
+#sellers .payrow.owed span,#sellers .payrow.owed small{color:var(--ink)}
+#sellers .payrow.owed button{background:var(--primary);color:var(--onprimary)}
+#sellers .payrow.owed button:hover{background:var(--primaryhi)}
+#sellers .payrow.owes{border-color:var(--bad);background:var(--badsoft)}
+#sellers .payrow.owes span,#sellers .payrow.owes small{color:var(--ink)}
+#sellers .rentrow{font-variant-numeric:tabular-nums}
+#sellers .rentrow.soon .when span{color:var(--ink)}
+#sellers .stockbox{display:grid;gap:8px}
+#sellers .nums b{font-variant-numeric:tabular-nums}
+#sellers .flags{display:flex;flex-wrap:wrap;gap:6px}
+#sellers .flags .badge{font-size:13px}
+#sellers .acts{border-top:1px solid var(--line);padding-top:12px;gap:8px}
+#sellers .acts [data-del]{margin-left:auto;display:flex;align-items:center;gap:6px}
+#sellers .acts [data-del] svg.i{width:18px;height:18px}
+#sellers .sempty{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:40px 20px;grid-column:1/-1}
+#sellers .sempty svg.i{width:40px;height:40px;color:var(--muted)}
+#sellers .sempty b{font-size:16px}
+@media(pointer:coarse){#sellers .acts button.sm,#sellers .flags button.badge{min-height:48px}}
+
+/* ===== Page: labels ===== */
+#labels .lwrap{grid-template-columns:minmax(0,1fr) 330px}
+#labels .lside{position:sticky;top:72px;display:grid;gap:16px}
+#labels .lside .card{margin-bottom:0}
+#labels .lstep{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+#labels .lstep>div{flex:1;min-width:0}
+#labels .lstep h3{margin:0}
+#labels .lstep small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+#labels .lnum{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;background:var(--primarysoft);color:var(--onprimarysoft)}
+#labels .lpicked{background:var(--primarysoft);color:var(--onprimarysoft)}
+#labels .lcheck{display:grid;gap:12px}
+#labels .lcheck .lstep{margin-bottom:2px}
+#labels .lhowinfo b{display:block;font-weight:600}
+#labels .lhowinfo small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+#labels .lsize select{flex:1;min-height:44px}
+#labels .lprevcap{font-size:12px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);margin-bottom:-6px}
+#labels .lgo{display:grid;gap:10px}
+#labels .lgo .lstep{margin-bottom:0}
+#labels .ltotal{display:flex;align-items:baseline;gap:8px}
+#labels .ltotal b{font-size:36px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}
+#labels .ltotal span{font-size:16px;color:var(--muted)}
+#labels #lcount{margin:0;font-size:14px}
+#labels #lprint{min-height:52px;font-size:16px;font-weight:600;width:100%}
+#labels #ltest{min-height:44px;width:100%}
+#labels td.num{font-variant-numeric:tabular-nums}
+#llist tr.lon,#llist tr.lon:hover{background:var(--primarysoft)}
+#llist tr.lon td:first-child{box-shadow:inset 4px 0 0 var(--primary)}
+#llist tr.lon b,#llist tr.lon td{color:var(--onprimarysoft)}
+#llist tr.lon small{color:var(--onprimarysoft)}
+#llist tr.lon .copies{background:var(--panel);box-shadow:0 0 0 1.5px var(--primary)}
+#llist tr.lon .copies input{color:var(--ink);font-weight:700}
+@media(max-width:1100px){#labels .lwrap{grid-template-columns:1fr}#labels .lside{position:static;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:start}}
+
+/* ===== Page: history ===== */
+/* search first and big: the main tool */
+#history .hfind{display:flex;margin-bottom:14px}
+#history .hfind .search{flex:1;min-height:52px;padding:0 18px;border-radius:var(--radius-lg);box-shadow:var(--elev1)}
+#history .hfind .search svg{width:22px;height:22px}
+#history .hfind .search input{min-height:50px;font-size:17px}
+#history .rbar{margin-bottom:14px}
+/* the ledger */
+#history .hledger{padding:0;overflow:hidden}
+#history .hledger .scroll{margin-top:0;border:0;border-radius:0;max-height:62vh}
+#history .hledger td{vertical-align:top;padding-top:12px;padding-bottom:12px}
+#history .hledger th.htime,#history .hledger td.htime{width:96px;white-space:nowrap}
+#history .hledger th.hrc,#history .hledger td.hrc{width:150px}
+#history .hledger th.hpay,#history .hledger td.hpay{width:150px}
+#history .hledger th.num,#history .hledger td.num{width:130px}
+#history .htime b{font-size:15px;font-weight:600}
+#history .htime small,#history .hpay small{display:block;font-size:12px;color:var(--muted);margin-top:2px;white-space:normal}
+#history .hrc b{font-size:16px;font-weight:700;letter-spacing:.04em}
+#history .hrc .badge{margin-left:0;margin-top:4px}
+#history .hrc{line-height:1.6}
+#history .hitems{color:var(--ink)}
+#history td.num{font-size:16px;font-weight:600}
+#history td.num.bad{color:var(--bad)}
+#history tr[data-i]:hover td{background:var(--chip)}
+#history .dayrow td{background:var(--bg);color:var(--ink);font-size:14px;font-weight:600;padding:10px 14px!important;border-bottom:1px solid var(--line2)}
+#history .dayrow td small{font-weight:500;color:var(--muted);margin-left:6px}
+#history .dayrow td.num{font-size:14px;font-weight:700}
+#history .hempty td{padding:36px 16px!important;text-align:center;color:var(--muted)}
+#history .hempty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+/* payment label: one look for every method */
+.paytag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:var(--radius-sm);background:var(--chip);color:var(--ink);white-space:nowrap}
+.paytag.later{background:var(--warnsoft);color:var(--warn)}
+.paytag.back{background:var(--badsoft);color:var(--bad)}
+@media(max-width:900px){#history .hledger th.hitems,#history .hledger td.hitems{display:none}}
+/* sale detail: the receipt, then the actions */
+#saleDlg{width:min(440px,94vw);padding:18px}
+#saleDlg .salemeta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+#saleDlg .salemeta .badge{margin:0}
+#saleView .receipt{background:var(--panel);color:var(--ink);border:1px dashed var(--line2);border-radius:var(--radius);padding:16px 18px;max-height:52vh;overflow:auto}
+#saleView .receipt hr{border:0;border-top:1px dashed var(--line2);margin:8px 0}
+#saleDlg .saleacts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+#saleDlg .saleacts button{min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px}
+#saleDlg .saleacts svg.i{width:20px;height:20px}
+#saleDlg .saleacts #saleReprint{grid-column:1/-1}
+/* items back (refund) */
+#rfDlg #rfAll{width:100%;min-height:48px;margin-bottom:6px}
+#rfDlg .rflines td{border-bottom:1px solid var(--line)}
+
+/* ===== Page: reports ===== */
+#reports .rnow{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:-4px 0 12px}
+#reports .rnow:empty{display:none}
+#reports .rnow b{font-size:17px;font-weight:600;color:var(--ink)}
+#reports .rnow span{font-size:15px;color:var(--muted)}
+#rkpis .kpi b,#rout td.num,#rout .rsum b,#rout .rshare small{font-variant-numeric:tabular-nums}
+#rkpis .kpi:nth-child(-n+2) b{font-size:28px}
+#rkpis .kpi.loss b{color:var(--bad)}
+#rout .card h3{margin:0 0 10px}
+#rout td.rshare{width:24%;min-width:100px}
+#rout .rshare>div{display:flex;align-items:center;gap:8px}
+#rout .rshare .share{flex:1;height:8px;border-radius:4px;margin:0}
+#rout .rshare .share i{border-radius:4px;min-width:2px}
+#rout .rshare small{min-width:3em;text-align:right;font-size:13px;color:var(--muted)}
+#rout .ritem{display:flex;align-items:baseline}
+#rout .ritem .linkbtn{text-align:left}
+#rout .rrank{flex:none;min-width:1.8em;color:var(--muted);font-variant-numeric:tabular-nums}
+@media(max-width:700px){#rkpis .kpi:nth-child(-n+2) b{font-size:22px}#rout td.rshare{min-width:80px}}
+
+/* ===== Page: settings ===== */
+#settings .setpane{padding:20px 24px}
+#settings .setpane>h3,#settings .sethead h3{font-size:18px;font-weight:600;margin:0 0 4px}
+#settings .sethint{margin:0 0 4px;max-width:70ch}
+#settings .sethead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+#settings .setlabel{margin:22px 0 0;padding-bottom:8px;font-size:12px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--muted)}
+#settings .setlabel:has(+ .setrow[hidden]){display:none}  /* e.g. "Text messages" on a device without a SIM */
+#settings .setrow{border-bottom:0;border-top:1px solid var(--line);padding:12px 0;min-height:68px}
+#settings .setrow>div:first-child{min-width:0}
+#settings .setrow small{max-width:60ch}
+#settings .setrow small .badge{margin:2px 6px 2px 0;vertical-align:baseline}
+#settings .setfoot{margin-top:4px}
+#settings .switch{flex:0 0 44px;width:44px;height:24px;align-self:center}
+#settings .setalert{border-top:0;margin:8px 0;padding:12px 14px;border-radius:var(--radius);background:var(--badsoft)}
+#settings .setalert small{color:var(--ink)}
+#settings .setalert+.setrow,#settings .setalert+.setlabel{border-top:0}
+#settings .chips{margin-top:0}
+#settings .paperwrap{margin:12px 0 16px}
+#settings .scroll{margin-top:0}
+#settings .themeopts{margin-top:0}
+#settings .verlist{padding:10px 14px;border-radius:var(--radius);background:var(--chip);width:max-content;max-width:100%}
+#settings #appNotes{margin-top:16px}
+#settings #webUrl{font-size:14px}
+@media(max-width:700px){#settings .setpane{padding:16px}#settings .setrow{min-height:0}}
 
 /* printing: always black on white, whatever the screen theme */
 #print{display:none}
@@ -754,10 +977,10 @@ h3{font-size:17px;font-weight:600}
 
 <section id="drawer">
   <div class="pagehead"><h2>Cash drawer</h2><p>Count the starting cash, note money put in or taken out, and count again at the end of the day.</p></div>
-  <p class="muted" id="drawerWho" style="margin:-4px 0 14px" hidden></p>
+  <div class="dwho" id="drawerWho" hidden></div>
   <div id="dnow"></div>
-  <div class="card" id="dcredit"></div>
-  <div class="card"><h3>Past counts</h3>
+  <div class="card dcredcard" id="dcredit"></div>
+  <div class="card dpastcard"><div class="dsub"><h3>Past counts</h3><span class="muted">Each time this drawer was closed and counted</span></div>
     <div class="scroll" style="margin-top:0"><table><thead><tr><th>Day</th><th class="num">Sales</th><th class="num">Expected</th><th class="num">Counted</th><th class="num">Difference</th><th></th></tr></thead>
       <tbody id="dpast"></tbody></table></div></div>
 </section>
@@ -768,9 +991,10 @@ h3{font-size:17px;font-weight:600}
   <div class="kpis four" id="pkpis"></div>
   <div class="card">
     <div class="toolbar"><div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="pfilter" placeholder="Search, or scan a barcode to open or add it"></div>
-      <div class="chips" id="pchips"><button data-pf="">All</button><button data-pf="low">Low stock</button><button data-pf="soon">Expiring</button><button data-pf="out">Out of stock</button></div>
+      <div class="chips" id="pchips"><button data-pf="">All<span class="n"></span></button><button data-pf="low">Low stock<span class="n"></span></button><button data-pf="soon">Expiring<span class="n"></span></button><button data-pf="out">Out of stock<span class="n"></span></button></div>
       <select id="powner" aria-label="Owner"><option value="">All owners</option></select></div>
-    <div class="scroll"><table><thead><tr><th>Item</th><th>Owner</th><th class="num">Price</th><th class="num">Stock</th><th>Expiry</th></tr></thead>
+    <p class="muted" id="pcount"></p>
+    <div class="scroll"><table><thead><tr><th>Item</th><th>Category</th><th>Owner</th><th class="num">Price</th><th class="num">Stock</th><th>Expiry</th></tr></thead>
     <tbody id="plist"></tbody></table></div>
   </div>
   
@@ -778,7 +1002,7 @@ h3{font-size:17px;font-weight:600}
 </section>
 
 <section id="sellers">
-  <div class="pagehead rhead"><div><h2>Sellers &amp; Shelves</h2><p>People renting your shelves. They get emails about expiring items and low stock.</p></div>
+  <div class="pagehead rhead"><div><h2>Sellers &amp; Shelves</h2><p>People renting your shelves. They get emails about expiring items and low stock. Cards that need you come first.</p></div>
     <div class="row"><button id="reportAll">Email stock to all</button><button class="primary" id="snew">+ New seller</button></div></div>
   <div class="kpis four" id="skpis"></div>
   <div class="scards" id="slist"></div>
@@ -786,20 +1010,32 @@ h3{font-size:17px;font-weight:600}
 </section>
 
 <section id="labels">
-  <div class="pagehead rhead"><div><h2>Barcode Labels</h2><p>Price and barcode stickers. Any barcode scanner reads them.</p></div>
-    <div class="row"><button id="ltest">Print 1 test label</button><button class="primary" id="lprint">Print labels</button></div></div>
-  <div class="card lhow"><div><b id="lhowTitle"></b><small id="lhowText"></small></div>
-    <label class="lsize" id="lsizeRow">Label size<select id="lsize"></select></label>
-    <label class="check" id="lpicRow"><input type="checkbox" id="lpic"><span>Print barcode as a picture <span class="muted">(if no barcode comes out)</span></span></label>
-    <button class="sm" id="lsetup">Printer settings</button></div>
+  <div class="pagehead"><h2>Barcode Labels</h2><p>Price and barcode stickers. Any barcode scanner reads them.</p></div>
   <div class="lwrap">
-    <div class="card">
+    <div class="card lpick">
+      <div class="lstep"><span class="lnum">1</span><div><h3>Choose products and copies</h3><small>Tap + for each sticker you need, or type the number.</small></div><span class="badge lpicked" id="lpicked" hidden></span></div>
       <div class="toolbar"><div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="lfilter" placeholder="Search products"></div>
         <button id="lstock">Copies = stock</button><button id="lzero">Clear copies</button></div>
       <div class="scroll"><table><thead><tr><th>Item</th><th class="num">Price</th><th class="num">Stock</th><th class="num">Copies</th></tr></thead>
       <tbody id="llist"></tbody></table></div>
     </div>
-    <div class="card lprev"><h3>Sticker preview</h3><div id="lpreview"></div><p class="muted" id="lcount"></p></div>
+    <div class="lside">
+      <div class="card lcheck">
+        <div class="lstep"><span class="lnum">2</span><div><h3>Check printer and size</h3></div><button class="sm" id="lsetup">Printer settings</button></div>
+        <div class="lhowinfo"><b id="lhowTitle"></b><small id="lhowText"></small></div>
+        <label class="lsize" id="lsizeRow">Label size<select id="lsize"></select></label>
+        <label class="check" id="lpicRow"><input type="checkbox" id="lpic"><span>Print barcode as a picture <span class="muted">(if no barcode comes out)</span></span></label>
+        <div class="lprevcap">Sticker preview</div>
+        <div id="lpreview"></div>
+      </div>
+      <div class="card lgo">
+        <div class="lstep"><span class="lnum">3</span><div><h3>Print</h3></div></div>
+        <div class="ltotal"><b id="ltotal">0</b><span id="ltotalUnit">stickers</span></div>
+        <p class="muted" id="lcount"></p>
+        <button class="primary" id="lprint">Print labels</button>
+        <button id="ltest">Print 1 test label</button>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -809,10 +1045,10 @@ h3{font-size:17px;font-weight:600}
     <div class="chips" id="hperiod"><button data-p="today">Today</button><button data-p="yesterday">Yesterday</button><button data-p="week">Last 7 days</button><button data-p="month">This month</button></div>
     <div class="rdates"><input type="date" id="hfrom" aria-label="From"><span class="muted">to</span><input type="date" id="hto" aria-label="To"></div>
   </div>
+  <div class="hfind"><div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="hsearch" type="search" enterkeyhint="search" autocomplete="off" placeholder="Find a sale: receipt #, item, or GCash / Maya ref" aria-label="Find a sale"></div></div>
   <div class="kpis four" id="hkpis"></div>
-  <div class="card">
-    <div class="toolbar"><div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="hsearch" placeholder="Search receipt # or item"></div></div>
-    <div class="scroll"><table><thead><tr><th>Time</th><th>Receipt #</th><th>Items</th><th class="num">Total</th></tr></thead>
+  <div class="card hledger">
+    <div class="scroll"><table><thead><tr><th class="htime">Time</th><th class="hrc">Receipt #</th><th class="hitems">Items</th><th class="hpay">Paid by</th><th class="num">Total</th></tr></thead>
     <tbody id="hlist"></tbody></table></div>
   </div>
 </section>
@@ -824,6 +1060,7 @@ h3{font-size:17px;font-weight:600}
     <div class="chips" id="rperiod"><button data-p="today">Today</button><button data-p="yesterday">Yesterday</button><button data-p="week">Last 7 days</button><button data-p="month">This month</button><button data-p="lastmonth">Last month</button></div>
     <div class="rdates"><input type="date" id="rfrom" aria-label="From"><span class="muted">to</span><input type="date" id="rto" aria-label="To"></div>
   </div>
+  <div class="rnow" id="rnow" aria-live="polite"></div>
   <div class="kpis" id="rkpis"></div>
   <div class="tabs" id="rtabs"><button data-rt="overview">Overview</button><button data-rt="products">Products</button><button data-rt="renters">Shelf renters</button></div>
 
@@ -866,17 +1103,20 @@ h3{font-size:17px;font-weight:600}
       <div class="card setpane" id="st-store">
         <h3>Store</h3><p class="muted sethint">Shown on receipts, printouts and seller emails. Saved for every device.</p>
         <form id="setform">
+          <p class="setlabel">On receipts</p>
           <div class="setrow"><div><b>Store name</b><small>Top of receipts and reports</small></div><div class="ctl"><input name="store_name" placeholder="Urdaneta Store"></div></div>
           <div class="setrow"><div><b>Address</b><small>On receipts</small></div><div class="ctl"><input name="receipt_address" placeholder="e.g. Poblacion, Urdaneta City"><button type="button" id="addrGps" title="Fill in the address from this device's location">📍 Use this device's location</button></div></div>
           <div class="setrow"><div><b>Phone</b><small>On receipts</small></div><div class="ctl"><input name="receipt_phone" placeholder="e.g. 0917 123 4567"></div></div>
           <div class="setrow"><div><b>Receipt message</b><small>Last line of each receipt</small></div><div class="ctl"><input name="receipt_footer" placeholder="Salamat po! Come again."></div></div>
+          <p class="setlabel">Seller emails</p>
           <div class="setrow"><div><b>Email sender name</b><small>Who seller emails come from</small></div><div class="ctl"><input name="smtp_from" placeholder="your store name"></div></div>
           <div class="setfoot"><button class="primary">Save changes</button></div>
         </form>
       </div>
 
       <div class="card setpane" id="st-printer">
-        <h3>Receipt printer</h3><p class="muted sethint">For this device only.</p>
+        <h3>Receipt printer</h3><p class="muted sethint">How this device prints receipts. For this device only.</p>
+        <p class="setlabel">Printer</p>
         <div class="setrow"><div><b>How to print</b><small id="printerHelp"></small></div><div class="ctl"><select id="printerMethod">
           <option value="browser">Regular printer (Print window)</option>
           <option value="rawbt">Bluetooth receipt printer: Android browser (RawBT app)</option>
@@ -884,20 +1124,24 @@ h3{font-size:17px;font-weight:600}
         </select></div></div>
         <div class="setrow" id="appPrinterBox"><div><b>Printer</b><small>Pair it in Bluetooth settings first</small></div>
           <div class="ctl"><select id="appPrinter"></select><button id="printerFind">Find printers</button></div></div>
+        <div class="setrow"><div><b>Test</b><small>Prints a short sample receipt</small></div><div class="ctl"><button id="printerTest">Print test receipt</button></div></div>
+        <p class="setlabel">After each sale</p>
         <div class="setrow"><div><b>Print after each sale</b><small>Prints the receipt as soon as you charge</small></div>
           <div class="ctl"><input type="checkbox" class="switch" id="autoPrint" aria-label="Print automatically after each sale"></div></div>
         <div class="setrow" id="kickRow"><div><b>Open cash drawer</b><small>After the receipt of a cash sale or cash refund. The drawer must be plugged into the printer's drawer port.</small></div>
           <div class="ctl"><button id="kickNow">Open now</button><input type="checkbox" class="switch" id="cashKick" aria-label="Open the cash drawer after a cash sale"></div></div>
-        <div class="setrow"><div><b>Test</b><small>Prints a short sample receipt</small></div><div class="ctl"><button id="printerTest">Print test receipt</button></div></div>
       </div>
 
       <div class="card setpane" id="st-scanner">
         <h3>Barcode scanner</h3><p class="muted sethint">For this device only. A scanner works like a keyboard: it types the barcode, so nothing needs installing.</p>
+        <p class="setlabel">Connect</p>
         <div class="setrow"><div><b>Connect a scanner</b><small><b style="display:inline;font-weight:500">USB:</b> plug it in. <b style="display:inline;font-weight:500">Bluetooth:</b> put the scanner in pairing mode (see its manual), then pair it in this device's Bluetooth settings.</small></div>
           <div class="ctl" id="scanNative" hidden><button id="scanBtSettings">Bluetooth settings</button><button id="scanFind">Find paired devices</button></div></div>
         <div id="scanDevices" class="scandevs" hidden></div>
+        <p class="setlabel">Test</p>
         <div class="setrow"><div><b>Test the scanner</b><small>Tap the box, then scan any barcode</small></div><div class="ctl"><input id="scanTest" autocomplete="off" placeholder="Scan here" aria-label="Test the scanner"></div></div>
         <div class="scanres" id="scanResult" hidden></div>
+        <p class="setlabel">Options</p>
         <div class="setrow"><div><b>Beep on scan</b><small>One beep when the item is found, a low beep when it isn't</small></div><div class="ctl"><input type="checkbox" class="switch" id="scanBeep" aria-label="Beep on scan"></div></div>
         <div class="setrow"><div><b>Scanner sends no Enter</b><small>Turn on if items stay in the search box after scanning</small></div><div class="ctl"><input type="checkbox" class="switch" id="scanNoEnter" aria-label="Scanner sends no Enter"></div></div>
       </div>
@@ -905,8 +1149,10 @@ h3{font-size:17px;font-weight:600}
       <div class="card setpane" id="st-receipt">
         <h3>Receipt preview</h3>
         <p class="muted sethint">How a receipt comes out of this device's printer. The store name, address, phone and thank-you message come from Settings → Store.</p>
+        <p class="setlabel">Logo</p>
         <div class="setrow"><div><b>Business logo</b><small id="rcptLogoInfo">Printed at the top of every receipt</small></div>
           <div class="ctl"><label class="btn logobtn">Upload logo<input type="file" id="rcptLogoFile" accept="image/*" hidden></label><button class="danger" id="rcptLogoDel" hidden>Remove</button></div></div>
+        <p class="setlabel">Sample receipt</p>
         <div class="chips" id="rcptPick"></div>
         <div class="paperwrap"><div class="paper" id="rcptPaper"></div></div>
         <div class="setfoot"><button class="sm" id="rcptStore">Edit store details</button><span style="flex:1"></span><button id="rcptPrint">Print this sample</button></div>
@@ -915,6 +1161,7 @@ h3{font-size:17px;font-weight:600}
       <div class="card setpane" id="st-sms">
         <h3>Text messages</h3>
         <p class="muted sethint">How texts to shelf renters look, with sample details. Change the wording here for every renter and every device.</p>
+        <p class="setlabel">Message</p>
         <div class="chips" id="smsPick"></div>
         <div class="smswrap">
           <div class="smsedit">
@@ -926,12 +1173,13 @@ h3{font-size:17px;font-weight:600}
           <div class="phone"><div class="phonehead"><b id="smsSender"></b><span>Text message</span></div>
             <div class="bubble" id="smsBubble"></div><p class="muted" id="smsCount"></p></div>
         </div>
-        <h3 style="margin:20px 0 4px">Sent texts</h3><p class="muted sethint">Sent from the tablet with the SIM, using its load, when the POS is open there.</p>
+        <p class="setlabel">Sent texts</p><p class="muted sethint">Sent from the tablet with the SIM, using its load, when the POS is open there.</p>
         <div class="scroll"><table><thead><tr><th>Created</th><th>To</th><th>Message</th><th>Status</th></tr></thead><tbody id="txlist"></tbody></table></div>
       </div>
 
       <div class="card setpane" id="st-look">
-        <h3>Appearance</h3><p class="muted sethint">For this device only.</p>
+        <h3>Appearance</h3><p class="muted sethint">Light or dark screen. For this device only.</p>
+        <p class="setlabel">Theme</p>
         <div class="themeopts" id="themePick">
           <button data-theme="light"><i class="tp tp-light"></i><b>Light</b><small>Always light</small></button>
           <button data-theme="dark"><i class="tp tp-dark"></i><b>Dark</b><small>Always dark</small></button>
@@ -941,31 +1189,38 @@ h3{font-size:17px;font-weight:600}
       </div>
 
       <div class="card setpane" id="st-device">
-        <h3>This device</h3><p class="muted sethint">Each device keeps its own copy of the data and syncs it with your Google Sheet.</p>
+        <h3>This device</h3><p class="muted sethint">Each device keeps its own copy of the data. Sales are saved here first, then copied to your Google Sheet.</p>
+        <p class="setlabel">Counter</p>
         <div class="setrow"><div><b>This counter</b><small>Name of this till, e.g. Counter 1 or Counter 2. Each counter has its own cash drawer; its sales are marked with this name.</small></div>
           <div class="ctl"><input id="counterName" maxlength="30" placeholder="Counter 1" aria-label="This counter's name" style="max-width:180px"></div></div>
-        <div class="setrow"><div><b>Connection</b><small id="devConn"></small></div><div class="ctl"><button id="syncNow">Sync now</button></div></div>
-        <div class="setrow"><div><b>Changes</b><small id="devSync"></small></div><div class="ctl"></div></div>
-        <div class="setrow" id="devFailedRow" hidden><div><b class="warn">Refused by Google</b><small id="devFailed"></small></div><div class="ctl"><button id="clearFailed">OK, clear</button></div></div>
+        <p class="setlabel">Saving to Google Sheet</p>
+        <div class="setrow"><div><b>Internet</b><small id="devConn"></small></div><div class="ctl"><button id="syncNow">Sync now</button></div></div>
+        <div class="setrow"><div><b>Changes from this device</b><small id="devSync"></small></div><div class="ctl"></div></div>
+        <div class="setrow setalert" id="devFailedRow" hidden><div><b class="bad">Refused by Google</b><small id="devFailed"></small></div><div class="ctl"><button id="clearFailed">OK, clear</button></div></div>
+        <p class="setlabel">Text messages</p>
         <div class="setrow" id="smsRow" hidden><div><b>Send texts from this device</b><small id="smsInfo"></small></div><div class="ctl"><button id="smsTest">Send test text</button><input type="checkbox" class="switch" id="smsOn" aria-label="Send texts from this device"></div></div>
+        <p class="setlabel">Password and web link</p>
         <div class="setrow"><div><b>Store password</b><small>Saved on this device</small></div><div class="ctl"><button id="changePw">Change password</button></div></div>
         <div class="setrow"><div><b>Web version</b><small>Any phone, tablet or computer can open the POS in its browser (same password)</small></div><div class="ctl"><b id="webUrl" class="url"></b></div></div>
       </div>
 
       <div class="card setpane" id="st-update">
-        <h3>Software update</h3><p class="muted sethint" id="updHint">New versions of the POS install with one tap. Your data stays.</p>
-        <div class="setrow"><div><b>Version</b>
+        <h3>Software update</h3><p class="muted sethint" id="updHint">New versions of the POS install with one tap. Your sales, products and settings stay.</p>
+        <p class="setlabel">On this device</p>
+        <div class="setrow"><div><b>Installed version</b>
           <dl class="verlist" id="verList" hidden><dt>App version</dt><dd id="verApp">–</dd><dt>Date</dt><dd id="verDate">–</dd><dt>Time</dt><dd id="verTime">–</dd></dl>
-          <small id="appVersion">The web version updates itself each time it opens.</small></div><div class="ctl"><button id="appUpdate" hidden>Software update</button></div></div>
+          <small id="appVersion">The web version updates itself each time it opens.</small></div><div class="ctl"><button id="appUpdate" class="primary" hidden>Check for updates</button></div></div>
         <div id="appNotes" hidden><b>What's new in this version</b><div id="appNotesBody"></div></div>
       </div>
 
       <div class="card setpane" id="st-email">
-        <div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3 style="margin-bottom:4px">Seller emails</h3><p class="muted sethint" id="obinfo"></p></div>
+        <div class="sethead"><div><h3>Seller emails</h3><p class="muted sethint" id="obinfo"></p></div>
           <div class="row"><button id="testMail">Send test email</button><button id="sendNow">Check alerts &amp; send now</button></div></div>
+        <p class="setlabel">Reminders</p>
         <div class="setrow"><div><b>Rent reminder</b><small>When renters are emailed to ask if they renew (you get a copy)</small></div>
           <div class="ctl"><select id="rentNotice" aria-label="Rent reminder"><option value="1">1 day before rent is due</option><option value="2">2 days before rent is due</option>
             <option value="3">3 days before rent is due</option><option value="5">5 days before rent is due</option><option value="7">7 days before rent is due</option></select></div></div>
+        <p class="setlabel">Sent emails</p>
         <div class="scroll"><table><thead><tr><th>Created</th><th>To</th><th>Subject</th><th>Status</th><th></th></tr></thead><tbody id="oblist"></tbody></table></div>
       </div>
     </div>
@@ -978,19 +1233,23 @@ h3{font-size:17px;font-weight:600}
     <div class="dlghead"><h3 id="pformTitle">New product</h3><button type="button" class="iconbtn" data-close aria-label="Close">✕</button></div>
     <form id="pform" class="form">
       <input type="hidden" name="id"><input type="hidden" name="stock_was">
-      <label>Barcode <input name="barcode" placeholder="Scan it, or blank = generate"></label>
-      <label>Other barcodes <input name="codes" placeholder="Packs of this item with a different code, comma-separated"></label>
+      <h4 class="fsec">What it is</h4>
       <label>Name <input name="name" required></label>
       <label>Category <input name="category" list="catList" maxlength="40" placeholder="e.g. Nuts, Candy, Drinks"></label>
       <datalist id="catList"></datalist>
-      <label>Price (₱) <input name="price" type="number" step="0.01" min="0" required></label>
-      <label>Cost per piece (₱) <input name="cost" type="number" step="0.01" min="0" placeholder="What the store paid"></label>
-      <p class="muted fhint" id="pmargin"></p>
-      <label>Stock (pcs) <input name="stock" type="number" step="1" min="0" value="0" required></label>
       <label>Owner <select name="seller_id"></select></label>
+      <h4 class="fsec">Price and cost</h4>
+      <label>Price (₱) <input name="price" type="number" step="0.01" min="0" inputmode="decimal" required></label>
+      <label>Cost per piece (₱) <input name="cost" type="number" step="0.01" min="0" inputmode="decimal" placeholder="What the store paid"></label>
+      <p class="muted fhint" id="pmargin"></p>
+      <h4 class="fsec">Stock and dates</h4>
+      <label>Stock (pcs) <input name="stock" type="number" step="1" min="0" value="0" inputmode="numeric" required></label>
       <label>Manufacturing date <input name="mfg_date" type="date"></label>
       <label>Expiry date <input name="expiry" type="date"></label>
       <label>Notify seller on (date seller advised) <input name="notify_on" type="date"></label>
+      <h4 class="fsec">Photo and barcodes</h4>
+      <label>Barcode <input name="barcode" placeholder="Scan it, or blank = generate"></label>
+      <label>Other barcodes <input name="codes" placeholder="Packs of this item with a different code, comma-separated"></label>
       <div class="photofield"><img id="pphoto" class="pimg" alt="" hidden>
         <label class="btn" id="pcamera">📷 Take photo<input type="file" accept="image/*" capture="environment" hidden></label>
         <label class="btn">🖼 Upload photo<input type="file" accept="image/*" hidden></label>
@@ -1055,10 +1314,11 @@ h3{font-size:17px;font-weight:600}
 </dialog>
 <dialog id="saleDlg">
     <div id="saleView"></div>
-    <div class="row" style="flex-wrap:nowrap;margin-top:14px"><button id="saleReprint" style="flex:1">Reprint receipt</button>
-      <button id="saleReprint2" style="flex:1">Reprint + store copy</button></div>
-    <div class="row" style="flex-wrap:nowrap;margin-top:8px"><button class="danger" id="saleRefund" style="flex:1">Refund / void…</button>
-      <button class="ghost" id="saleClose" style="flex:1">Close</button></div>
+    <div class="saleacts">
+      <button class="primary" id="saleReprint"><svg class="i" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>Print again</button>
+      <button id="saleReprint2">Print + store copy</button>
+      <button class="danger" id="saleRefund"><svg class="i" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Items back / Refund</button>
+      <button class="ghost" id="saleClose">Close</button></div>
   </dialog>
 <dialog id="delDlg">
   <h3 id="delTitle" style="margin:0 0 8px"></h3>
@@ -1863,16 +2123,23 @@ function renderProducts() {
       ? `at selling price · store goods cost ${peso(P.filter(p => !p.seller_id && p.cost != null).reduce((n, p) => n + p.cost * Math.max(p.stock, 0), 0))}` : "at selling price"],
     ["Low stock", P.filter(p => P_FILTERS.low(p) || P_FILTERS.out(p)).length, "low or out: tap to restock", "low"],
     ["Expiring or expired", P.filter(p => p.stock > 0 && (dueSoon(p) || isExpired(p))).length, "past their notify date", "soon"]]
-    .map(([k, v, s, f]) => `<div class="kpi${f ? " click" : ""}"${f ? ` data-pf="${f}"` : ""}><span>${k}</span><b>${v}</b><small>${s}</small></div>`).join("");
-  document.querySelectorAll("#pchips button").forEach(b => b.setAttribute("aria-pressed", b.dataset.pf === pFilter));
+    .map(([k, v, s, f]) => `<div class="kpi${f ? " click" : ""}${f && v ? " hot" : ""}${f && f === pFilter ? " on" : ""}"${f ? ` data-pf="${f}"` : ""}><span>${k}</span><b>${v}</b><small>${s}</small></div>`).join("");
+  document.querySelectorAll("#pchips button").forEach(b => {
+    b.setAttribute("aria-pressed", b.dataset.pf === pFilter);
+    const n = b.querySelector(".n"); if (n) n.textContent = b.dataset.pf ? P.filter(P_FILTERS[b.dataset.pf]).length || "" : P.length;
+  });
   const f = $("#pfilter").value.toLowerCase(), o = po.value;
-  $("#plist").innerHTML = P.filter(p => (!f || p.name.toLowerCase().includes(f) || p.barcode.includes(f))
-      && (!o || (o === "store" ? !p.seller_id : String(p.seller_id) === o)) && (!pFilter || P_FILTERS[pFilter](p)))
-    .map(p => { const [note, cls] = stockState(p); return `<tr data-id="${p.id}">
+  const rows = P.filter(p => (!f || p.name.toLowerCase().includes(f) || p.barcode.includes(f))
+      && (!o || (o === "store" ? !p.seller_id : String(p.seller_id) === o)) && (!pFilter || P_FILTERS[pFilter](p)));
+  $("#pcount").textContent = rows.length === P.length ? `${P.length} product${P.length === 1 ? "" : "s"}` : `Showing ${rows.length} of ${P.length} products`;
+  const none = {low: "Nothing is low on stock.", soon: "Nothing is expiring soon.", out: "Nothing is out of stock."};
+  $("#plist").innerHTML = rows
+    .map(p => { const [note, cls] = stockState(p), st = cls ? "st-" + cls : p.stock > 0 && dueSoon(p) ? "st-low" : ""; return `<tr data-id="${p.id}"${st ? ` class="${st}"` : ""}>
       <td><div class="thumbcell">${thumb(p)}<div><b>${esc(p.name)}</b><small>${esc(p.barcode)}</small></div></div></td>
+      <td>${p.category ? `<span class="pcat">${esc(p.category)}</span>` : '<span class="muted">–</span>'}</td>
       <td><span class="owner-cell"><i class="dot" style="background:${ownerColor(p.seller_id, true)}"></i> ${esc(owner(p.seller_id))}</span></td>
       <td class="num">${peso(p.price)}</td><td class="num"><span class="stockcell"><span class="badge ${cls}">${note}</span><button class="restock${note === "Expired" ? " need" : ""}" data-remove="${p.id}" title="Remove from stock: spoiled, damaged…" aria-label="Remove stock of ${esc(p.name)}">−</button><button class="restock${cls && note !== "Expired" ? " need" : ""}" data-restock="${p.id}" title="Restock: add pieces" aria-label="Restock ${esc(p.name)}">+</button></span></td><td>${expiryCell(p)}</td></tr>`; }).join("")
-    || `<tr><td colspan="5" class="muted">${P.length ? "No product matches." : "No products yet. Tap New product to add one."}</td></tr>`;
+    || `<tr><td colspan="6" class="muted">${!P.length ? "No products yet. Tap New product to add one." : pFilter && !f && !o ? none[pFilter] : "No product matches."}</td></tr>`;
 }
 $("#pchips").onclick = e => { const b = e.target.closest("button"); if (b) { pFilter = b.dataset.pf; renderProducts(); } };
 $("#pkpis").onclick = e => { const k = e.target.closest("[data-pf]"); if (k) { pFilter = k.dataset.pf; renderProducts(); } };
@@ -2059,17 +2326,29 @@ function renderSellers() {
     ["Rent due soon", S.sellers.filter(s => rentInfo(s)?.soon).length, `within ${+S.settings.rent_notice_days || 3} days · ${S.sellers.filter(s => rentInfo(s)?.soon && rentInfo(s).answer === "yes").length} renewing`],
     ["Need attention", S.sellers.filter(s => S.products.some(p => p.seller_id === s.id && (stockState(p)[1] || (p.stock > 0 && dueSoon(p))))).length, "low, expiring or out"]]
     .map(([k, v, x]) => `<div class="kpi"><span>${k}</span><b>${v}</b><small>${x}</small></div>`).join("");
-  $("#slist").innerHTML = S.sellers.map(s => {
-    const items = S.products.filter(p => p.seller_id === s.id);
-    const expiring = items.filter(p => p.stock > 0 && dueSoon(p)).length, low = items.filter(p => p.stock <= s.low_stock).length;
-    return `<div class="scard"><div class="shead"><span class="pimg ini" style="background:${ownerColor(s.id, true)}">${esc((s.name.trim()[0] || "?").toUpperCase())}</span>
-        <div><b>${esc(s.name)}</b>${s.shelf ? `<span class="badge">Shelf ${esc(s.shelf)}</span>` : ""}</div></div>
-      <div class="contact"><span>${esc(s.phone) || "No phone"}</span><span>${s.email ? esc(s.email) : s.phone ? "No email: texts only" : '<span class="warn">No email or phone: no alerts can be sent</span>'}</span></div>
-      ${rentRow(s)}${payRow(s)}
-      <div class="nums"><div><span>Items</span><b>${items.length}</b></div><div><span>Pieces left</span><b>${items.reduce((n, p) => n + Math.max(p.stock, 0), 0)}</b></div><div><span>Rent</span><b>${peso(s.rent)}</b></div></div>
-      <div class="acts">${expiring ? `<button class="badge low" data-items="${s.id}" data-f="soon">${expiring} expiring</button>` : low ? `<button class="badge low" data-items="${s.id}" data-f="low">${low} low: restock</button>` : '<span class="badge">All good</span>'}
-        <button class="sm" data-text="${s.id}">Text status</button>${s.email ? `<button class="sm" data-report="${s.id}">Email stock</button>` : ""}<button class="sm" data-edit="${s.id}">Edit</button><button class="sm danger" data-del="${s.id}">Delete</button></div></div>`;
-  }).join("") || `<div class="card muted">No shelf renters yet. Tap New seller to add the people renting your shelves.</div>`;
+  // What needs the owner on each card: rent due without a yes, items expiring / out / low, or the renter owing the store
+  const cards = S.sellers.map(s => {
+    const items = S.products.filter(p => p.seller_id === s.id), r = rentInfo(s), pay = payOf(s);
+    const expiring = items.filter(P_FILTERS.soon).length, out = items.filter(P_FILTERS.out).length;
+    const low = items.filter(p => p.stock > 0 && !isExpired(p) && p.stock <= s.low_stock).length;
+    const flags = [expiring && `<button class="badge low" data-items="${s.id}" data-f="soon">${expiring} expiring</button>`,
+      out && `<button class="badge bad" data-items="${s.id}" data-f="out">${out} out or expired</button>`,
+      low && `<button class="badge low" data-items="${s.id}" data-f="low">${low} low: restock</button>`].filter(Boolean);
+    const need = flags.length || (r && r.soon && r.answer !== "yes") || (pay && pay.to_pay < 0);
+    const html = `<div class="scard${need ? " need" : ""}"><div class="shead"><span class="pimg ini" style="background:${ownerColor(s.id, true)}">${esc((s.name.trim()[0] || "?").toUpperCase())}</span>
+        <div class="who"><b>${esc(s.name)}</b><div class="contact"><span>${esc(s.phone) || "No phone"}</span><span>${s.email ? esc(s.email) : s.phone ? "No email: texts only" : '<span class="warn">No email or phone: no alerts can be sent</span>'}</span></div></div>
+        ${s.shelf ? `<span class="badge shelf">Shelf <b>${esc(s.shelf)}</b></span>` : '<span class="badge">No shelf no.</span>'}</div>
+      ${need ? '<div class="needs"><svg class="i" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>Needs you</div>' : ""}
+      ${payRow(s)}${rentRow(s)}
+      <div class="stockbox"><div class="nums"><div><span>Items</span><b>${items.length}</b></div><div><span>Pieces left</span><b>${items.reduce((n, p) => n + Math.max(p.stock, 0), 0)}</b></div><div><span>Rent / month</span><b>${peso(s.rent)}</b></div></div>
+        <div class="flags">${flags.join("") || '<span class="badge good">Stock all good</span>'}</div></div>
+      <div class="acts"><button class="sm" data-text="${s.id}">Text status</button>${s.email ? `<button class="sm" data-report="${s.id}">Email stock</button>` : ""}<button class="sm" data-edit="${s.id}">Edit</button>
+        <button class="sm ghost" data-del="${s.id}" aria-label="Delete ${esc(s.name)}"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Delete</button></div></div>`;
+    return [need ? 0 : 1, html];
+  });
+  cards.sort((a, b) => a[0] - b[0]);  // cards that need the owner first; otherwise the usual order
+  $("#slist").innerHTML = cards.map(c => c[1]).join("") || `<div class="card sempty"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18"/></svg>
+    <b>No shelf renters yet</b><span class="muted">Tap <b>+ New seller</b> to add the people renting your shelves.</span></div>`;
 }
 function editSeller(s) {
   const f = $("#sform"); f.reset();
@@ -2141,6 +2420,10 @@ function renderLabelTotals() {
   const p = S.products.find(p => labelCopies[p.id] > 0) || shownLabels()[0];
   const roll = printerMethod() !== "browser";
   const size = labelSize(), L = LABEL_SIZES[size];
+  const picked = S.products.filter(p => labelCopies[p.id] > 0).length;  // on-screen total, picked count and row highlight
+  $("#ltotal").textContent = n; $("#ltotalUnit").textContent = `${roll ? "label" : "sticker"}${n === 1 ? "" : "s"}`;
+  $("#lpicked").hidden = !picked; $("#lpicked").textContent = `${picked} product${picked === 1 ? "" : "s"} picked`;
+  $("#llist").querySelectorAll("input[data-id]").forEach(i => i.closest("tr").classList.toggle("lon", labelCopies[i.dataset.id] > 0));
   $("#lhowTitle").textContent = roll ? "Printing on the receipt printer" : "Printing on a regular printer";
   $("#lhowText").textContent = roll ? "One label after another on the 58 mm roll, sticker paper or plain." : `${L.row} labels per row on A4 or Letter paper, through the Print window. Print at 100% scale.`;
   $("#lpicRow").hidden = !roll; $("#lpic").checked = store.get("labelPicture", false);
@@ -2235,26 +2518,36 @@ const showReport = run(async () => {
   await showProducts();
   // Summary tiles
   const pcs = r.by_item.reduce((n, i) => n + i.qty, 0), renters = sellerRep.reduce((n, s) => n + s.summary.amount, 0);
-  const rent = sellerRep.reduce((n, s) => n + s.summary.rent, 0), n = r.summary.n;
+  const rent = sellerRep.reduce((n, s) => n + s.summary.rent, 0), n = r.summary.n, total = r.summary.total, pf = r.profit;
+  const pct = (a, b) => b ? Math.round(a / b * 100) : 0, own = total - renters;
+  // The period in words, so nobody reads the numbers for the wrong days
+  const quick = document.querySelector('#rperiod button[aria-pressed="true"]');
+  const day = d => new Date(d + "T00:00").toLocaleDateString("en-PH", {weekday: "short", month: "short", day: "numeric", year: "numeric"});
+  const days = Math.round((new Date(to + "T00:00") - new Date(from + "T00:00")) / 864e5) + 1;
+  $("#rnow").innerHTML = `<b>${quick ? esc(quick.textContent) : "Custom dates"}</b><span>${from === to ? day(from) : `${day(from)} to ${day(to)}${days > 1 ? ` · ${days} days` : ""}`}</span>`;
   $("#rkpis").innerHTML = [
-    ["lead", "Total sales", peso(r.summary.total), r.by_pay.some(p => p.via !== "Cash") ? r.by_pay.map(p => `${p.via} ${peso(p.amount)}`).join(" · ") : periodText(from, to)],
-    ["", "Transactions", n, r.summary.refunds.n ? `${r.summary.refunds.n} refund${r.summary.refunds.n === 1 ? "" : "s"}: −${peso(r.summary.refunds.amount)}` : n ? `average ${peso(r.summary.total / n)}` : "no sales yet"],
+    ["lead", "Total sales", peso(total), r.by_pay.some(p => p.via !== "Cash") ? r.by_pay.map(p => `${p.via} ${peso(p.amount)}`).join(" · ") : periodText(from, to)],
+    [pf.cost && pf.profit < 0 ? "loss" : "", "Profit, store's goods", pf.cost ? peso(pf.profit) : "–",
+      pf.cost ? `${pf.sales ? pct(pf.profit, pf.sales) + "% margin · " : ""}own sales ${peso(own)}` : `own sales ${peso(own)} · add costs to see profit`],
+    ["", "Transactions", n, r.summary.refunds.n ? `${r.summary.refunds.n} refund${r.summary.refunds.n === 1 ? "" : "s"}: −${peso(r.summary.refunds.amount)}` : n ? `average ${peso(total / n)}` : "no sales yet"],
     ["", "Items sold", pcs, `${r.by_item.length} different item${r.by_item.length === 1 ? "" : "s"}`],
-    ["", "Store's own sales", peso(r.summary.total - renters), r.profit.cost ? `profit ${peso(r.profit.profit)}${r.profit.sales ? ` · ${Math.round(r.profit.profit / r.profit.sales * 100)}%` : ""}` : "your own goods"],
     ["", "Shelf renters' sales", peso(renters), `rent ${peso(rent)} a month`],
   ].map(([c, k, v, s]) => `<div class="kpi ${c}"><span>${k}</span><b>${v}</b><small>${esc(s)}</small></div>`).join("");
-  // Overview: who sold and what sold, each with its share of the total
-  const share = a => r.summary.total ? `<div class="share"><i style="width:${Math.round(a / r.summary.total * 100)}%"></i></div>` : "";
-  $("#rout").innerHTML = `<div class="stack"><div class="card"><h3>By payment <span class="muted">· cash to count, e-wallet to check in the app</span></h3>${reportTable(["Paid by", "Sales", "Amount"], r.by_pay.map(x =>
-      `<tr><td>${esc(x.via)}</td><td class="num">${x.n}</td><td class="num">${peso(x.amount)}${share(x.amount)}</td></tr>`).concat(r.collected.map(x =>
-      `<tr><td>Pay later received: ${esc(x.via)}</td><td class="num">${x.n}</td><td class="num">${peso(x.amount)}</td></tr>`)), "No sales in this period")}</div>
-    ${(r.by_counter || []).length > 1 ? `<div class="card"><h3>By counter</h3>${reportTable(["Counter", "Sales", "Amount"], r.by_counter.map(x =>
-      `<tr><td>${esc(x.counter)}</td><td class="num">${x.n}</td><td class="num">${peso(x.total)}${share(x.total)}</td></tr>`), "")}</div>` : ""}
-    <div class="card"><h3>By owner <span class="muted">· what you owe each seller</span></h3>${reportTable(["Owner", "Sold", "Amount"], r.by_owner.map(x =>
-      `<tr><td>${esc(x.owner)}${x.shelf ? `<div class="muted">Shelf ${esc(x.shelf)}</div>` : ""}</td><td class="num">${x.qty}</td><td class="num">${peso(x.amount)}${share(x.amount)}</td></tr>`), "No sales in this period")}</div>${removedCard(r.removed)}</div>
-    <div class="stack"><div class="card"><h3>By item</h3>${reportTable(["Item", "Sold", "Amount"], r.by_item.map(x =>
-      `<tr><td>${productLink(x.id, x.name)}</td><td class="num">${x.qty}</td><td class="num">${peso(x.amount)}${share(x.amount)}</td></tr>`), "No sales in this period")}</div>
-    ${profitCard(r.profit)}</div>`;
+  // Overview: each row with its share of total sales, as a bar and a percent in one column so they line up
+  const bar = a => `<td class="rshare">${total ? `<div><div class="share"><i style="width:${pct(a, total)}%"></i></div><small>${pct(a, total)}%</small></div>` : ""}</td>`;
+  const card = (title, note, body) => `<div class="card"><h3>${title}${note ? ` <span class="muted">· ${note}</span>` : ""}</h3>${body}</div>`;
+  $("#rout").innerHTML = `<div class="stack">
+    ${card("How money came in", "cash to count, e-wallet to check in the app", reportTable(["Paid by", "Share", "Sales", "Amount"], r.by_pay.map(x =>
+      `<tr><td>${esc(x.via)}</td>${bar(x.amount)}<td class="num">${x.n}</td><td class="num">${peso(x.amount)}</td></tr>`).concat(r.collected.map(x =>
+      `<tr><td>Pay later received: ${esc(x.via)}</td><td></td><td class="num">${x.n}</td><td class="num">${peso(x.amount)}</td></tr>`)), "No sales in this period"))}
+    ${card("Best sellers", "tap an item to see each sale", reportTable(["Item", "Share", "Sold", "Amount"], [...r.by_item].sort((a, b) => b.amount - a.amount).map((x, i) =>
+      `<tr><td><div class="ritem"><span class="rrank">${i + 1}</span>${productLink(x.id, x.name)}</div></td>${bar(x.amount)}<td class="num">${x.qty}</td><td class="num">${peso(x.amount)}</td></tr>`), "No sales in this period"))}</div>
+    <div class="stack">${profitCard(pf)}
+    ${card("By owner", "what you owe each seller", reportTable(["Owner", "Share", "Sold", "Amount"], r.by_owner.map(x =>
+      `<tr><td>${esc(x.owner)}${x.shelf ? `<div class="muted">Shelf ${esc(x.shelf)}</div>` : ""}</td>${bar(x.amount)}<td class="num">${x.qty}</td><td class="num">${peso(x.amount)}</td></tr>`), "No sales in this period"))}
+    ${(r.by_counter || []).length > 1 ? card("By counter", "", reportTable(["Counter", "Share", "Sales", "Amount"], r.by_counter.map(x =>
+      `<tr><td>${esc(x.counter)}</td>${bar(x.total)}<td class="num">${x.n}</td><td class="num">${peso(x.total)}</td></tr>`), "")) : ""}
+    ${removedCard(r.removed)}</div>`;
 });
 $("#rout").onclick = e => { const b = e.target.closest("[data-pid]"); if (b) openProductReport(b.dataset.pid); };
 
@@ -2262,7 +2555,7 @@ $("#rout").onclick = e => { const b = e.target.closest("[data-pid]"); if (b) ope
 const profitCard = pf => `<div class="card"><h3>Profit <span class="muted">· store's own goods: sales − cost</span></h3>
   ${pf.items.length ? `<div class="rsum" style="margin:0 0 12px"><div><span class="muted">Sales</span><b>${peso(pf.sales)}</b></div><div><span class="muted">Cost</span><b>${peso(pf.cost)}</b></div>
     <div><span class="muted">Profit</span><b class="${pf.profit < 0 ? "bad" : ""}">${peso(pf.profit)}</b></div><div><span class="muted">Margin</span><b>${pf.sales ? Math.round(pf.profit / pf.sales * 100) + "%" : "–"}</b></div></div>
-  ${reportTable(["Item", "Sold", "Profit"], pf.items.map(x => `<tr><td>${productLink(x.id, x.name)}<div class="muted">sales ${peso(x.sales)} · cost ${peso(x.cost)}</div></td><td class="num">${x.qty}</td>
+  ${reportTable(["Item", "Sold", "Profit"], [...pf.items].sort((a, b) => b.profit - a.profit).map(x => `<tr><td>${productLink(x.id, x.name)}<div class="muted">sales ${peso(x.sales)} · cost ${peso(x.cost)}</div></td><td class="num">${x.qty}</td>
     <td class="num ${x.profit < 0 ? "bad" : ""}">${peso(x.profit)}</td></tr>`), "")}` : ""}
   ${pf.missing.length ? `<p class="muted" style="margin:${pf.items.length ? "10px" : "0"} 0 0">${pf.items.length ? "Not counted, no cost yet" : "Enter the cost per piece in Products to see profit. Sold without a cost"}: ${pf.missing.slice(0, 8).map(esc).join(", ")}${pf.missing.length > 8 ? ` and ${pf.missing.length - 8} more` : ""}.</p>` : ""}
   ${!pf.items.length && !pf.missing.length ? '<p class="muted" style="margin:0">No store goods sold in this period.</p>' : ""}</div>`;
@@ -2432,14 +2725,24 @@ function renderHistory() {
     ["Average sale", sold ? peso((total + back) / sold) : "–", "per customer"], ["Items sold", pcs, "pieces"]]
     .map(([k, v, x]) => `<div class="kpi"><span>${k}</span><b>${v}</b><small>${esc(x)}</small></div>`).join("");
   let day = "";
+  const counters = new Set(list.map(s => s.counter || "")).size > 1;  // name the till only when there is more than one
   $("#hlist").innerHTML = list.map(s => {
     const d = s.ts.slice(0, 10), mine = list.filter(x => x.ts.startsWith(d)), head = d !== day;
     day = d;
-    const items = s.items.slice(0, 2).map(i => `${esc(i.name)} ×${i.qty}`).join(", ") + (s.items.length > 2 ? ` <span class="muted">+${s.items.length - 2} more</span>` : "");
-    return (head ? `<tr class="dayrow"><td colspan="4">${new Date(d + "T12:00").toLocaleDateString("en-PH", {weekday: "short", month: "short", day: "numeric", year: "numeric"})} · ${mine.length} sale${mine.length === 1 ? "" : "s"} · ${peso(mine.reduce((n, x) => n + x.total, 0))}</td></tr>` : "")
-      + `<tr data-i="${history.indexOf(s)}"><td>${s.ts.slice(11, 16)}${s.waiting ? ' <span class="badge low">waiting to sync</span>' : ""}</td>
-        <td><b>${esc(s.id)}</b>${refundBadge(s)}</td><td>${items}</td><td class="num${s.refund_of ? " bad" : ""}">${peso(s.total)}${s.credit_to && !s.refund_of ? `<div><span class="badge low">Pay later: ${esc(s.credit_to)}</span></div>` : ""}${s.epay > 0 ? `<div><span class="badge">${esc(s.pay_via)}${s.cash > 0 ? " + cash" : ""}</span></div>` : ""}</td></tr>`;
-  }).join("") || `<tr><td colspan="4" class="muted">No sales in these dates.</td></tr>`;
+    const items = s.items.slice(0, 2).map(i => `${esc(i.name)} ×${Math.abs(i.qty)}`).join(", ") + (s.items.length > 2 ? ` <span class="muted">+${s.items.length - 2} more</span>` : "");
+    const who = [s.cashier, counters ? s.counter : ""].filter(Boolean).map(esc).join(" · ");
+    return (head ? `<tr class="dayrow"><td colspan="4">${new Date(d + "T12:00").toLocaleDateString("en-PH", {weekday: "short", month: "short", day: "numeric", year: "numeric"})}<small>${mine.length} sale${mine.length === 1 ? "" : "s"}</small></td><td class="num">${peso(mine.reduce((n, x) => n + x.total, 0))}</td></tr>` : "")
+      + `<tr data-i="${history.indexOf(s)}"><td class="htime"><b>${s.ts.slice(11, 16)}</b>${who ? `<small>${who}</small>` : ""}${s.waiting ? '<div><span class="badge low">waiting to sync</span></div>' : ""}</td>
+        <td class="hrc"><b>${esc(s.id)}</b>${refundBadge(s)}</td><td class="hitems">${items}</td><td class="hpay">${payTag(s)}</td><td class="num${s.refund_of ? " bad" : ""}">${peso(s.total)}</td></tr>`;
+  }).join("") || (q ? `<tr class="hempty"><td colspan="5"><b>No sale matches “${esc($("#hsearch").value.trim())}”</b>Check the receipt number, or choose more days above.</td></tr>`
+    : `<tr class="hempty"><td colspan="5"><b>No sales in these dates</b>Choose other days above.</td></tr>`);
+}
+// How a sale was paid, as one small label (same cases as the receipt)
+function payTag(s) {
+  if (s.refund_of) return `<span class="paytag back">${s.credit_to ? "Off pay later" : esc(s.pay_via || "Cash") + " back"}</span>${s.credit_to ? `<small>${esc(s.credit_to)}</small>` : ""}`;
+  if (s.credit_to) return `<span class="paytag later">Pay later</span><small>${esc(s.credit_to)}</small>`;
+  if (s.epay > 0) return `<span class="paytag">${esc(s.pay_via)}${s.cash > 0 ? " + cash" : ""}</span>`;
+  return `<span class="paytag">Cash</span>`;
 }
 $("#hperiod").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
@@ -2453,7 +2756,9 @@ $("#hlist").onclick = e => {
   showSale();
 };
 function showSale() {
-  $("#saleView").innerHTML = receiptHTML(viewing, "").replace('class="receipt"', 'class="receipt" style="width:auto;font-size:13px"');
+  const v = viewing;
+  $("#saleView").innerHTML = `<div class="salemeta">${payTag(v).replace(/<small>.*<\/small>/, "")}${refundBadge(v)}${v.counter ? ` <span class="badge">${esc(v.counter)}</span>` : ""}${v.waiting ? ' <span class="badge low">waiting to sync</span>' : ""}</div>`
+    + receiptHTML(v, "").replace('class="receipt"', 'class="receipt" style="width:auto;font-size:14px"');
   $("#saleRefund").hidden = !viewing.uid || !!viewing.refund_of || viewing.items.every(i => (i.refunded || 0) >= i.qty);
   $("#saleDlg").showModal();
 }
@@ -2517,8 +2822,10 @@ $("#rfForm").onsubmit = once(async e => {
 const payOf = s => (S.payouts || []).find(p => p.id === s.id);
 function payRow(s) {
   const p = payOf(s); if (!p) return "";
-  return `<div class="payrow"><div><span>${p.to_pay < 0 ? "Renter owes the store" : "To pay"} · since ${esc(dayText(p.since.slice(0, 10)))}</span><b class="${p.to_pay < 0 ? "bad" : ""}">${peso(Math.abs(p.to_pay))}</b></div>
-    <button class="sm" data-payout="${s.id}">Pay out</button></div>`;
+  const cls = p.to_pay < 0 ? " owes" : p.to_pay > 0 ? " owed" : "";
+  return `<div class="payrow${cls}"><div><span>${p.to_pay < 0 ? "Renter owes the store" : p.to_pay > 0 ? "You owe them" : "To pay"} · since ${esc(dayText(p.since.slice(0, 10)))}</span><b class="${p.to_pay < 0 ? "bad" : ""}">${peso(Math.abs(p.to_pay))}</b>
+    <small>Their sales, less commission and rent</small></div>
+    <button data-payout="${s.id}">Pay out</button></div>`;
 }
 let paying_ = null, payState = null;  // the renter in the pop-up, and their sums for the dates chosen
 const payTotal = () => r2(payState.sales - payState.commission - (parseFloat($("#poForm").rent.value) || 0));
@@ -2879,12 +3186,12 @@ function notesHTML(keynotes, notes = []) {
 function renderCredits() {
   const list = S.credits || [], who = [...new Set(list.map(c => c.name))], total = list.reduce((n, c) => n + c.balance, 0);
   $("#laterNames").innerHTML = [...new Set((S.credits || []).map(c => c.name))].map(n => `<option value="${esc(n)}">`).join("");
-  $("#dcredit").innerHTML = `<div class="dhead"><h3 style="margin:0">Pay later</h3><b>${list.length ? `${peso(total)} to receive` : ""}</b></div>` + (who.map(n => {
+  $("#dcredit").innerHTML = `<div class="dsub"><h3>Pay later</h3>${who.length ? `<span class="muted">${who.length} ${who.length === 1 ? "person owes" : "people owe"}</span>` : ""}<b class="dtot">${list.length ? `${peso(total)} to receive` : ""}</b></div>` + (who.map(n => {
     const mine = list.filter(c => c.name === n);
-    return `<div class="crwho"><span>${esc(n)}</span><span>${peso(mine.reduce((m, c) => m + c.balance, 0))}</span></div>` + mine.map(c => `<div class="crline"><div>${c.ts.slice(0, 16).replace("T", " ")} · #${esc(c.id)}
+    return `<div class="crgrp"><div class="crwho"><span>${esc(n)}</span><span>${peso(mine.reduce((m, c) => m + c.balance, 0))}</span></div>` + mine.map(c => `<div class="crline"><div>${c.ts.slice(0, 16).replace("T", " ")} · #${esc(c.id)}
       <div class="muted">${c.items.map(i => `${esc(i.name)} ×${i.qty - (i.refunded || 0)}`).join(", ")}${c.paid ? ` · paid ${peso(c.paid)}` : ""}</div></div>
-      <b>${peso(c.balance)}</b><div class="dacts"><button class="sm" data-d="credit-back" data-u="${esc(c.uid)}">Items back</button><button class="sm" data-d="credit-pay" data-u="${esc(c.uid)}">Receive payment</button></div></div>`).join("");
-  }).join("") || '<p class="muted" style="margin:0">Nobody owes the store. On Sell, tap Pay later for goods paid after.</p>');
+      <b>${peso(c.balance)}</b><div class="dacts"><button class="sm" data-d="credit-back" data-u="${esc(c.uid)}">Items back</button><button class="sm" data-d="credit-pay" data-u="${esc(c.uid)}">Receive payment</button></div></div>`).join("") + "</div>";
+  }).join("") || '<p class="dempty muted">Nobody owes the store. On Sell, tap Pay later for goods paid after.</p>');
 }
 let crediting = null;
 function openCreditPay(c) {
@@ -2913,6 +3220,14 @@ const diffBadge = d => d === null ? "" : d === 0 ? '<span class="badge good">✓
   : d < 0 ? `<span class="badge bad">Short ${peso(-d)}</span>` : `<span class="badge low">Over ${peso(d)}</span>`;
 let counting = "";  // the count pop-up is for "open" or "close"
 
+const DICO = {
+  till: '<svg class="i" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>',
+  lock: '<svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  ok: '<svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',
+  alert: '<svg class="i" viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg>'};
+// "3 h 10 min" / "2 days": how long the drawer has been open (both times are local, no zone)
+const openFor = t => { const m = Math.max(0, Math.round((new Date(localTime()) - new Date(t.slice(0, 19))) / 6e4));
+  return m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${Math.floor(m / 1440)} day${m < 2880 ? "" : "s"}`; };
 function renderDrawer() {
   const D = S.drawer || {used: false, current: null, past: [], others: []}, cur = D.current, me = myCounter();
   const many = (D.others || []).length > 0 || D.past.some(p => p.counter !== me) || me !== "Counter 1";  // more than one till
@@ -2920,8 +3235,8 @@ function renderDrawer() {
   $("#ctag").hidden = !many; $("#ctag").textContent = me;
   renderCashier();  // a new day: asks again at the first sale
   $("#drawerWho").hidden = !many;
-  $("#drawerWho").innerHTML = `This is <b>${esc(me)}</b>'s drawer.` + ((D.others || []).length ? " Open on other counters: "
-    + D.others.map(o => `${esc(o.counter)} (expected ${peso(o.expected)})`).join(" · ") : "");
+  $("#drawerWho").innerHTML = `${DICO.till}<span>This is <b>${esc(me)}</b>'s drawer.</span>` + ((D.others || []).length ? `<span class="dothers"><span class="muted">Open on other counters:</span>`
+    + D.others.map(o => `<span class="dchip">${esc(o.counter)} · expected ${peso(o.expected)}</span>`).join("") + "</span>" : "");
   const stale = !!cur && cur.opened.slice(0, 10) < today();  // left open since an earlier day
   $("#navDrawer").hidden = !stale;
   // Reminder on Sell, once the store uses the drawer: open it in the morning, close yesterday's
@@ -2929,21 +3244,25 @@ function renderDrawer() {
   $("#drawerNote span").textContent = stale ? `The cash drawer is still open since ${dayText(cur.opened.slice(0, 10))}. Close and count it.` : "Cash drawer not opened yet: count the starting cash first.";
   $("#drawerGo").textContent = stale ? "Close and count" : "Open drawer";
   if (!cur) {
-    $("#dnow").innerHTML = `<div class="card"><div class="dclosed"><div><h3>The drawer is closed</h3>
+    $("#dnow").innerHTML = `<div class="card dhero closed"><div class="dstate"><span class="dpill">${DICO.lock}Closed</span></div>
+      <div class="dclosed dmain"><div><h3>The drawer is closed</h3>
       <p class="muted">At the start of the day, count the cash in the drawer and open it. Cash sales then add up here until you count again.</p></div>
-      <button class="primary" data-d="open">Open drawer</button></div>
+      <button class="primary dbig" data-d="open">Open drawer</button></div>
       ${last ? `<div class="dlast"><div><span>Last count · ${esc(dayText(last.closed.slice(0, 10)))}</span><b>${peso(last.counted)}</b></div><div><span>Expected</span><b>${peso(last.expected)}</b></div>
         <div><span>Result</span><b>${diffBadge(last.diff)}</b></div><div><span>Printout</span><button class="sm" data-d="print" data-i="${lastI}">Print count</button></div></div>` : ""}</div>`;
   } else {
-    const ew = cur.by_pay.filter(p => p.via !== "Cash" && p.via !== PAY_LATER);
-    $("#dnow").innerHTML = `<div class="dhead"><p class="muted">Open since ${esc(dayText(cur.opened.slice(0, 10)))}, ${cur.opened.slice(11, 16)}${stale ? ' · <span class="bad">not closed yet</span>' : ""}</p>
-        <div class="dacts"><button data-d="in">+ Money in</button><button data-d="out">− Money out</button>${store.get("cashKick", false) && printerMethod() !== "browser" ? '<button data-d="kick">Open drawer</button>' : ""}<button class="primary" data-d="close">Close and count</button></div></div>
-      <div class="kpis">${[["lead", "Expected in drawer", peso(cur.expected), "cash that should be there now"],
-        ["", "Starting cash", peso(cur.start), "counted when opened"],
-        ["", "Cash sales", peso(cur.cash_sales), `${cur.n} sale${cur.n === 1 ? "" : "s"}${ew.length ? " · e-wallet not included" : ""}`],
-        ["", "Money in", peso(cur.ins), "added to the drawer"], ["", "Money out", peso(cur.outs), "taken from the drawer"]]
-        .map(([c, k, v, x]) => `<div class="kpi ${c}"><span>${k}</span><b>${v}</b><small>${esc(x)}</small></div>`).join("")}</div>
-      ${ew.length ? `<p class="muted" style="margin:4px 0 12px">Paid by e-wallet (not in the drawer): ${ew.map(p => `${esc(p.via)} ${peso(p.amount)}`).join(" · ")}</p>` : ""}
+    const ew = cur.by_pay.filter(p => p.via !== "Cash" && p.via !== PAY_LATER), since = esc(dayText(cur.opened.slice(0, 10)));
+    $("#dnow").innerHTML = `<div class="card dhero ${stale ? "stale" : "open"}">
+      <div class="dstate"><span class="dpill">${stale ? `${DICO.alert}Still open since ${since}` : `${DICO.ok}Open`}</span>
+        <span class="muted">Open since ${since}, ${cur.opened.slice(11, 16)} · ${openFor(cur.opened)}${stale ? " · not closed yet" : ""}</span></div>
+      ${stale ? `<p class="dwarn"><b>This drawer was not closed on ${since}.</b> Count the cash and close it now, then open it again for today.</p>` : ""}
+      <div class="dmain"><div class="dexp"><span>Expected in drawer</span><b>${peso(cur.expected)}</b><small>cash that should be there now</small></div>
+        <div class="dacts"><button data-d="in">+ Money in</button><button data-d="out">− Money out</button>${store.get("cashKick", false) && printerMethod() !== "browser" ? '<button data-d="kick">Open drawer</button>' : ""}<button class="primary dbig" data-d="close">Close and count</button></div></div>
+      <div class="dcalc">${[["", "Starting cash", peso(cur.start), "counted when opened"],
+        ["+", "Cash sales", peso(cur.cash_sales), `${cur.n} sale${cur.n === 1 ? "" : "s"}${ew.length ? " · e-wallet not included" : ""}`],
+        ["+", "Money in", peso(cur.ins), "added to the drawer"], ["−", "Money out", peso(cur.outs), "taken from the drawer"]]
+        .map(([o, k, v, x]) => `<div><span>${o ? `<em>${o}</em>` : ""}${k}</span><b>${v}</b><small>${esc(x)}</small></div>`).join("")}</div>
+      ${ew.length ? `<p class="muted dew">Paid by e-wallet (not in the drawer): ${ew.map(p => `${esc(p.via)} ${peso(p.amount)}`).join(" · ")}</p>` : ""}</div>
       <div class="card"><h3>Money in and out</h3>${reportTable(["Time", "What", "Amount"], [`<tr><td>${cur.opened.slice(11, 16)}</td><td>Starting cash</td><td class="num">${peso(cur.start)}</td></tr>`]
         .concat(cur.moves.map(m => `<tr><td>${m.ts.slice(11, 16)}</td><td>${esc(m.note || "")}</td><td class="num ${m.kind === "in" ? "amt-in" : "amt-out"}">${m.kind === "in" ? "+" : "−"}${peso(m.amount)}</td></tr>`)), "")}</div>`;
   }
@@ -3110,9 +3429,10 @@ function renderSettings() {
   $("#scanNative").hidden = !window.nativePrinter;
   $("#scanBtSettings").hidden = !window.Capacitor?.isNativePlatform?.();  // Android's pairing screen; Mac/Windows pair in their own settings
   const failed = Local.failed();
-  $("#devConn").innerHTML = online ? '<span style="color:var(--good)">Connected</span>' : '<span class="warn">Offline: sales are saved on this device</span>';
-  $("#devSync").innerHTML = (Local.pending() ? `<span class="warn">${Local.pending()} waiting to sync</span>` : "All synced")
-    + (Local.lastSync() ? ` · last sync ${new Date(Local.lastSync()).toLocaleString()}` : "");
+  $("#devConn").innerHTML = online ? '<span class="badge good">● Connected</span>'
+    : '<span class="badge low">● Offline</span> Sales are saved on this device and sync when the internet is back';
+  $("#devSync").innerHTML = (Local.pending() ? `<span class="badge low">${Local.pending()} waiting to sync</span>` : '<span class="badge good">All synced</span>')
+    + (Local.lastSync() ? ` Last sync ${new Date(Local.lastSync()).toLocaleString()}` : "");
   $("#devFailedRow").hidden = !failed.length;
   $("#devFailed").textContent = failed.map(f => f.error).join("; ");
   const smsOk = !!window.Capacitor?.isPluginAvailable?.("Sms"), waitingTexts = (S.texts || []).filter(t => !t.sent && !t.error).length;
