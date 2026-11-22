@@ -650,7 +650,7 @@ label.check input{width:22px;min-height:22px;flex:none;accent-color:var(--accent
         <h3>Store</h3><p class="muted sethint">Shown on receipts, printouts and seller emails. Saved for every device.</p>
         <form id="setform">
           <div class="setrow"><div><b>Store name</b><small>Top of receipts and reports</small></div><div class="ctl"><input name="store_name" placeholder="Urdaneta Store"></div></div>
-          <div class="setrow"><div><b>Address</b><small>On receipts</small></div><div class="ctl"><input name="receipt_address" placeholder="e.g. Poblacion, Urdaneta City"></div></div>
+          <div class="setrow"><div><b>Address</b><small>On receipts</small></div><div class="ctl"><input name="receipt_address" placeholder="e.g. Poblacion, Urdaneta City"><button type="button" id="addrGps" title="Fill in the address from this device's location">📍 Use this device's location</button></div></div>
           <div class="setrow"><div><b>Phone</b><small>On receipts</small></div><div class="ctl"><input name="receipt_phone" placeholder="e.g. 0917 123 4567"></div></div>
           <div class="setrow"><div><b>Receipt message</b><small>Last line of each receipt</small></div><div class="ctl"><input name="receipt_footer" placeholder="Salamat po! Come again."></div></div>
           <div class="setrow"><div><b>Email sender name</b><small>Who seller emails come from</small></div><div class="ctl"><input name="smtp_from" placeholder="your store name"></div></div>
@@ -2936,6 +2936,26 @@ $("#oblist").onclick = run(async e => {
   }
 });
 let setDirty = false;
+// Store address from this device's GPS: the position is turned into an address by OpenStreetMap (needs internet).
+// It only fills the box: the owner checks it and taps Save.
+$("#addrGps").onclick = run(async () => {
+  const b = $("#addrGps");
+  if (!navigator.geolocation) throw new Error("This device can't share its location. Type the address instead.");
+  b.disabled = true; b.textContent = "Finding location…";
+  try {
+    const pos = await new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no, {enableHighAccuracy: true, timeout: 20000, maximumAge: 60000}))
+      .catch(e => { throw new Error(e.code === 1 ? "Location is blocked for the POS. Allow location in the device settings, then try again." : "Couldn't get this device's location. Go near a window or outside, turn on Location, and try again."); });
+    const {latitude: lat, longitude: lon} = pos.coords;
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=en&lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}`)
+      .then(x => x.ok ? x.json() : null).catch(() => null);
+    if (!r || !r.address) throw new Error("Found the location but couldn't look up the address (no internet?). Type it instead.");
+    const a = r.address, street = [a.house_number, a.road].filter(Boolean).join(" ");
+    const parts = [street, a.village || a.suburb || a.neighbourhood || a.quarter || a.hamlet, a.city || a.town || a.municipality, a.state || a.province || a.region];
+    const addr = parts.filter((v, i) => v && parts.indexOf(v) === i).join(", ");
+    $("#setform").receipt_address.value = addr; setDirty = true;
+    toast(`Found: ${addr} (within about ${Math.round(pos.coords.accuracy)} m). Fix it if needed, then tap Save changes.`, false, 9000);
+  } finally { b.disabled = false; b.textContent = "📍 Use this device's location"; }
+});
 $("#setform").oninput = () => setDirty = true;
 $("#setform").onsubmit = once(async e => {
   e.preventDefault(); await api("/api/settings", Object.fromEntries(new FormData(e.target)));
