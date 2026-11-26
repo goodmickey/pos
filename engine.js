@@ -258,7 +258,9 @@ function saveProduct_(d) {
   if (p.category && p.category.length > 40) bad_("Category is too long");
   if (!p.name) bad_("Name is required");
   if (!Number.isInteger(p.stock)) bad_("Stock must be a whole number");
-  if (p.price < 0 || p.stock < 0) bad_("Price and stock cannot be negative");
+  if (p.price < 0) bad_("Price cannot be negative");
+  const isEdit = d.stock_was !== undefined && d.stock_was !== "";  // only the change is applied: the result may be below 0, like after sales
+  if (p.stock < 0 && !isEdit) bad_("Stock cannot be negative");
   const cost = d.cost === undefined || d.cost === null || d.cost === "" ? null : num_(d.cost, "Cost");
   if (cost !== null && cost < 0) bad_("Cost cannot be negative");
   ["expiry", "mfg_date", "notify_on"].forEach(k => { if (p[k] && !isDate_(p[k])) bad_("Bad date: " + p[k]); });
@@ -272,8 +274,15 @@ function saveProduct_(d) {
   if (d.uid && rows_("Adjustments").some(a => a.uid === String(d.uid))) return {id: p.id, barcode: p.barcode};
   if (!p.barcode) p.barcode = nextCode_(all, p.id || (p.id = uniqueId_(all)));
   const old = p.id && all.find(r => r.id === p.id);
-  // Other barcodes: as sent (the edit form, Scan pieces), else kept; never the main barcode twice
-  const codes = ("codes" in d ? codesOf_(d) : old ? codesOf_(old) : []).filter((c, i, l) => c !== p.barcode && l.indexOf(c) === i);
+  // Other barcodes: as sent (the edit form, Scan pieces), else kept; never the main barcode twice.
+  // The edit form also sends the ones it started with (codes_was): only what was added or removed there is applied,
+  // so a barcode another tablet linked meanwhile (Scan pieces) is kept
+  let sent = "codes" in d ? codesOf_(d) : old ? codesOf_(old) : [];
+  if (old && "codes" in d && "codes_was" in d) {
+    const was = codesOf_({codes: d.codes_was});
+    sent = codesOf_(old).filter(c => sent.indexOf(c) >= 0 || was.indexOf(c) < 0).concat(sent.filter(c => was.indexOf(c) < 0));
+  }
+  const codes = sent.filter((c, i, l) => c !== p.barcode && l.indexOf(c) === i);
   if (codes.some(c => !/^[\x20-\x7e]+$/.test(c))) bad_("Barcode must be plain letters/numbers");
   p.codes = codes.join(",") || null;
   if (String(p.codes || "").length > 2000) bad_("Too many barcodes on one product");
@@ -453,7 +462,10 @@ function sale_(d) {
     if (orig.refund_of) bad_("A refund cannot be refunded");
     if (!reason) bad_("Say why the sale is refunded");
     creditTo = orig.credit_to || null;  // items brought back from a Pay later sale: no money moves, they just owe less
-    if (creditTo) {  // ...while they still owe. Paid already: a normal refund (money goes back)
+    // A device that already made this refund says what it did (local.js sends credit_to): keep it, so Google and the
+    // device agree even when another counter took a payment meanwhile (no cash given back = no cash refund recorded)
+    if ("credit_to" in d) { if (!d.credit_to) creditTo = null; }
+    else if (creditTo) {  // ...while they still owe. Paid already: a normal refund (money goes back)
       const owed = orig.total + sales.filter(x => x.refund_of === refundOf).reduce((n, x) => n + x.total, 0)
         - rows_("CreditPays").filter(x => x.sale_uid === refundOf).reduce((n, x) => n + x.amount, 0);
       if (owed <= 0.001) creditTo = null;
@@ -502,7 +514,8 @@ function sale_(d) {
   if (via && !refundOf && ref.length < 4) bad_("Enter the " + via + " reference number (at least the last 4 digits)");
   const cash = refundOf || creditTo ? 0 : via ? Number(d.cash) || 0 : Number(d.cash) || total;  // cash received (older apps always sent it)
   const ts = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(d.ts || "") ? d.ts.slice(0, 19) : now_();
-  const id = nextId_(sales), cashier = String(d.cashier || "").trim().slice(0, 40) || null;
+  // A new sale number: after every number used before (a row deleted by hand in the Sheet never gives its number again)
+  const id = Math.max(nextId_(sales), rows_("SaleItems").reduce((m, i) => Math.max(m, i.sale_id || 0), 0) + 1), cashier = String(d.cashier || "").trim().slice(0, 40) || null;
   insert_("Sales", {id: id, uid: uid, ts: ts, total: total, cash: cash, pay_via: via, epay: epay || null, epay_ref: ref || null, refund_of: refundOf, reason: reason, credit_to: creditTo, counter: counter_(d.counter), cashier: cashier});
   insertMany_("SaleItems", lines.map(l => ({sale_id: id, product_id: l.id, name: l.name, seller_id: l.seller_id, qty: l.qty, price: l.price, cost: l.cost})));
   const restock = !refundOf || d.restock !== false;  // refunded goods go back on the shelf unless spoiled / damaged
@@ -643,7 +656,8 @@ function drawerMove_(d) {
 }
 
 // ---------- Pay later: goods taken now, money received later (a reseller at the end of the day) ----------
-function credits_() {  // sales with money still to receive, oldest first, each with what was brought back and paid
+function credits_() { return creditList_(false); }  // sales with money still to receive, oldest first (a declaration: ROUTES uses it before this file runs)
+function creditList_(withPaid) {  // each Pay later sale with what was brought back and paid (withPaid: also the paid ones)
   const all = rows_("Sales"), pays = rows_("CreditPays"), refunds = all.filter(s => s.refund_of);
   const open = all.filter(s => s.credit_to && !s.refund_of), items = rows_("SaleItems"), back = {};
   const refundOf = new Map(refunds.map(r => [r.id, r.refund_of]));
@@ -653,17 +667,19 @@ function credits_() {  // sales with money still to receive, oldest first, each 
     const paid = r2_(pays.filter(p => p.sale_uid === s.uid).reduce((n, p) => n + p.amount, 0));
     return {id: receiptNo_(s), uid: s.uid, ts: s.ts, name: s.credit_to, total: s.total, returned: returned, paid: paid, balance: r2_(s.total - returned - paid), credit_to: s.credit_to, cash: 0,
       items: items.filter(i => i.sale_id === s.id).map(i => ({id: i.product_id, name: i.name, qty: i.qty, price: i.price, refunded: (back[s.uid] && back[s.uid][i.product_id]) || 0}))};
-  }).filter(c => c.balance > 0).sort((a, b) => a.ts.localeCompare(b.ts));
+  }).filter(c => withPaid || c.balance > 0).sort((a, b) => a.ts.localeCompare(b.ts));
 }
 
 function creditPay_(d) {
   const uid = d.uid ? String(d.uid) : null;
   if (uid && rows_("CreditPays").some(p => p.uid === uid)) return {duplicate: true};  // a retry: already recorded
-  const c = credits_().filter(x => x.uid === String(d.sale_uid))[0];
+  // d.checked: a device already took this money and checked it (local.js). Two counters paid offline at the same time:
+  // keep both (the cash is in both drawers); the balance goes below 0 = the store owes the customer the difference
+  const c = creditList_(!!d.checked).filter(x => x.uid === String(d.sale_uid))[0];
   if (!c) bad_("That sale is already fully paid");
   const amount = r2_(num_(d.amount, "Amount")), via = String(d.via || "Cash");
   if (!(amount > 0)) bad_("Enter the amount received");
-  if (amount > c.balance) bad_("That is more than the " + smsMoney_(c.balance) + " still to pay");
+  if (amount > c.balance && !d.checked) bad_("That is more than the " + smsMoney_(c.balance) + " still to pay");
   if (via !== "Cash" && PAY_VIA.indexOf(via) < 0) bad_("Unknown payment: " + via);
   const ts = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(d.ts || "") ? d.ts.slice(0, 19) : now_();
   insert_("CreditPays", {uid: uid, ts: ts, sale_uid: c.uid, name: c.name, amount: amount, via: via, note: String(d.note || "").trim().slice(0, 200) || null});

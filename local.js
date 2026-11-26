@@ -1,8 +1,8 @@
 /* The POS's own database on this device (local-first).
- * engine.js (the same file as the Google script, google/Code.gs) runs here too, against tables kept in this device's
+ * engine.js (the Google script, written in data/google/ and joined by build.js) runs here too, against tables kept in this device's
  * storage (IndexedDB), so the screens never wait for the internet. Every change is also queued and sent to Google in
  * the background; then Google's copy, with the other devices' sales, is pulled back.
- * Works in the browser, the Mac/Windows app and the Android app. Also runs under Node for google/test_sync.js. */
+ * Works in the browser, the Mac/Windows app and the Android app. Also runs under Node for tests/check-sync.js. */
 (function (G) {
   if (typeof SHEETS === "undefined") return;  // engine.js not loaded: the POS talks to pos.py instead
 
@@ -76,6 +76,9 @@
       // Send the same change to Google later, with the ids this device chose
       if (out && out.id && (path === "/api/products" || path === "/api/sellers")) copy.id = out.id;
       if (out && out.barcode) copy.barcode = out.barcode;
+      // What this device decided, so Google records the same thing even if another counter changed things meanwhile
+      if (path === "/api/sale" && copy.refund_of && out) copy.credit_to = out.credit_to || "";
+      if (path === "/api/credit-pay") copy.checked = true;
       ops.push({path, body: copy, at: Date.now()});
     }
     await persist();

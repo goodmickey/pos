@@ -883,7 +883,7 @@ h3{font-size:17px;font-weight:600}
 /* printing: always black on white, whatever the screen theme */
 #print{display:none}
 @media print{:root{--ink:#000;--muted:#444;--line:#999;--line2:#000;--chip:#fff;--panel:#fff;--page:#fff;--bg:#fff}
-  html,body{background:#fff;color:#000}body{display:block}body>*:not(#print){display:none!important}#print{display:block}@page{margin:6mm}}
+  html,body{background:#fff;color:#000}body{display:block}body>*:not(#print){display:none!important}#print{display:block}@page{margin:6mm}#print button{display:none}}
 .labels{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm}
 .label{border:1px dashed #aaa;padding:2mm;text-align:center;font:9pt Arial,sans-serif;break-inside:avoid;color:#000}
 .label b{display:block;font-size:13pt}
@@ -1232,7 +1232,7 @@ h3{font-size:17px;font-weight:600}
 <dialog id="pDlg" class="formdlg">
     <div class="dlghead"><h3 id="pformTitle">New product</h3><button type="button" class="iconbtn" data-close aria-label="Close">✕</button></div>
     <form id="pform" class="form">
-      <input type="hidden" name="id"><input type="hidden" name="stock_was">
+      <input type="hidden" name="id"><input type="hidden" name="stock_was"><input type="hidden" name="codes_was">
       <h4 class="fsec">What it is</h4>
       <label>Name <input name="name" required></label>
       <label>Category <input name="category" list="catList" maxlength="40" placeholder="e.g. Nuts, Candy, Drinks"></label>
@@ -1243,7 +1243,7 @@ h3{font-size:17px;font-weight:600}
       <label>Cost per piece (₱) <input name="cost" type="number" step="0.01" min="0" inputmode="decimal" placeholder="What the store paid"></label>
       <p class="muted fhint" id="pmargin"></p>
       <h4 class="fsec">Stock and dates</h4>
-      <label>Stock (pcs) <input name="stock" type="number" step="1" min="0" value="0" inputmode="numeric" required></label>
+      <label>Stock (pcs) <input name="stock" type="number" step="1" value="0" inputmode="numeric" required></label>
       <label>Manufacturing date <input name="mfg_date" type="date"></label>
       <label>Expiry date <input name="expiry" type="date"></label>
       <label>Notify seller on (date seller advised) <input name="notify_on" type="date"></label>
@@ -1484,7 +1484,7 @@ function setCashier(name) { store.set("cashier", {name: String(name || "").trim(
 function renderCashier() { const n = myCashier(); $("#cashierTag").textContent = n ? "\u{1F464} " + n : "\u{1F464} Cashier?"; }
 async function askCashier() {
   const a = await ask("Cashier name: who is selling on this tablet? (printed on the receipt)", store.get("cashier", {}).name || "");
-  if (a !== null && a.trim()) setCashier(a);
+  if (a !== null && a.trim() && !/^\d{7,}$/.test(a.trim())) setCashier(a);  // a barcode scanned into the box is not a name
   return myCashier();
 }
 async function api(path, body, ms) {
@@ -1542,7 +1542,13 @@ async function load() {
   }
   renderAll();
 }
-
+// Number boxes in a pop-up: Enter goes to the next box instead of saving a half-done form (drawer count, refund)
+const enterToNext = box => box.addEventListener("keydown", e => {
+  if (e.key !== "Enter" || e.target.tagName !== "INPUT") return;
+  e.preventDefault();
+  const all = [...box.querySelectorAll("input")], next = all[all.indexOf(e.target) + 1];
+  next ? next.focus() : e.target.closest("form").querySelector("button.primary, button:not([type=button])")?.focus();
+});
 // Send this device's changes to Google, then get everyone else's. Sales carry a uid, so a retry never double-counts.
 // Callers share a running sync (and wait for it) instead of starting a second one.
 const sync = () => sync.p || (sync.p = syncNow().finally(() => sync.p = null));
@@ -1806,6 +1812,7 @@ $("#cart").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
   const l = cart[b.dataset.i];
   if (l.qty === 1 && b.dataset.d === "-1") cart.splice(b.dataset.i, 1);  // − on the last one takes the item out
+  else if (b.dataset.d === "-1") l.qty--;  // taking one off needs no stock or expiry check
   else { const p = S.products.find(p => p.id === l.id); if (!p) return toast(`${l.name} was deleted on another device`, true); addToCart(p, +b.dataset.d); }
   renderCart(); $("#scan").focus();
 };
@@ -2121,7 +2128,7 @@ function renderProducts() {
   $("#pkpis").innerHTML = [["Products", P.length, `${P.reduce((n, p) => n + Math.max(p.stock, 0), 0)} pieces in stock`],
     ["Stock value", peso(P.reduce((n, p) => n + p.price * Math.max(p.stock, 0), 0)), P.some(p => p.cost !== null && p.cost !== undefined && !p.seller_id)
       ? `at selling price · store goods cost ${peso(P.filter(p => !p.seller_id && p.cost != null).reduce((n, p) => n + p.cost * Math.max(p.stock, 0), 0))}` : "at selling price"],
-    ["Low stock", P.filter(p => P_FILTERS.low(p) || P_FILTERS.out(p)).length, "low or out: tap to restock", "low"],
+    ["Low stock", P.filter(P_FILTERS.low).length, "low or out: tap to restock", "low"],
     ["Expiring or expired", P.filter(p => p.stock > 0 && (dueSoon(p) || isExpired(p))).length, "past their notify date", "soon"]]
     .map(([k, v, s, f]) => `<div class="kpi${f ? " click" : ""}${f && v ? " hot" : ""}${f && f === pFilter ? " on" : ""}"${f ? ` data-pf="${f}"` : ""}><span>${k}</span><b>${v}</b><small>${s}</small></div>`).join("");
   document.querySelectorAll("#pchips button").forEach(b => {
@@ -2129,7 +2136,7 @@ function renderProducts() {
     const n = b.querySelector(".n"); if (n) n.textContent = b.dataset.pf ? P.filter(P_FILTERS[b.dataset.pf]).length || "" : P.length;
   });
   const f = $("#pfilter").value.toLowerCase(), o = po.value;
-  const rows = P.filter(p => (!f || p.name.toLowerCase().includes(f) || p.barcode.includes(f))
+  const rows = P.filter(p => (!f || p.name.toLowerCase().includes(f) || (p.barcode + "," + (p.codes || "")).toLowerCase().includes(f))
       && (!o || (o === "store" ? !p.seller_id : String(p.seller_id) === o)) && (!pFilter || P_FILTERS[pFilter](p)));
   $("#pcount").textContent = rows.length === P.length ? `${P.length} product${P.length === 1 ? "" : "s"}` : `Showing ${rows.length} of ${P.length} products`;
   const none = {low: "Nothing is low on stock.", soon: "Nothing is expiring soon.", out: "Nothing is out of stock."};
@@ -2144,7 +2151,7 @@ function renderProducts() {
 $("#pchips").onclick = e => { const b = e.target.closest("button"); if (b) { pFilter = b.dataset.pf; renderProducts(); } };
 $("#pkpis").onclick = e => { const k = e.target.closest("[data-pf]"); if (k) { pFilter = k.dataset.pf; renderProducts(); } };
 
-// ---------- restock: add pieces to a product (Google adds them to its own count, see Code.gs restock_) ----------
+// ---------- restock: add pieces to a product (Google adds them to its own count, see restock_ in data/google/05-products.js) ----------
 let restocking = null;
 function openRestock(p) {
   restocking = p;
@@ -2156,7 +2163,7 @@ function openRestock(p) {
 }
 function showRestockTotal() {
   const add = parseInt($("#rsform").add.value) || 0, now = restocking.stock;
-  $("#rsNew").innerHTML = add > 0 ? `New stock: ${Math.max(now, 0)} → <b>${now + add} pcs</b>` : '<span class="bad">Enter how many pieces to add</span>';
+  $("#rsNew").innerHTML = add > 0 ? `New stock: ${now} → <b>${now + add} pcs</b>` : '<span class="bad">Enter how many pieces to add</span>';
   $("#rsSave").textContent = add > 0 ? `Add ${add} to stock` : "Add to stock";
 }
 $("#rsform").add.oninput = showRestockTotal;
@@ -2231,6 +2238,7 @@ function editProduct(p) {
   $("#catList").innerHTML = cats().map(c => `<option value="${esc(c)}">`).join("");
   for (const k of ["id", "barcode", "codes", "name", "category", "price", "cost", "stock", "seller_id", "mfg_date", "expiry", "notify_on"]) f[k].value = p?.[k] ?? (k === "stock" ? 0 : "");
   f.stock_was.value = p?.id ? p.stock : "";  // saving applies only the change typed, never overwrites newer sales
+  f.codes_was.value = p?.id ? p.codes || "" : "";  // ...and only the barcodes added or removed here
   $("#pformTitle").textContent = p?.id ? "Edit product" : "New product";
   showMargin();
   $("#pdel").hidden = !p?.id;
@@ -2273,13 +2281,16 @@ $("#pfilter").onkeydown = e => {
   const v = e.target.value.trim(), p = byCode(v);
   if (p) editProduct(p);
   else if (v && !S.products.some(p => p.name.toLowerCase().includes(v.toLowerCase()))) editProduct({barcode: v});
+  else return;  // a name search: keep it on screen
   e.target.value = ""; renderProducts();
 };
 // A scanner in the barcode field types + Enter: don't submit, jump to Name
 $("#pform").barcode.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("#pform").name.focus(); } };
 $("#pform").onsubmit = once(async e => {
   e.preventDefault();
-  const r = await api("/api/products", {...Object.fromEntries(new FormData(e.target)), uid: newUid()});
+  const body = Object.fromEntries(new FormData(e.target));
+  if (body.seller_id) body.cost = "";  // a renter's item: the store's cost doesn't apply (the field is hidden)
+  const r = await api("/api/products", {...body, uid: newUid()});
   if (newPhoto !== undefined) await api("/api/photo", {id: r.id, photo: newPhoto, at: localTime()});
   toast(`Saved. Barcode ${r.barcode}`); $("#pDlg").close(); await load();
 });
@@ -2329,7 +2340,7 @@ function renderSellers() {
   // What needs the owner on each card: rent due without a yes, items expiring / out / low, or the renter owing the store
   const cards = S.sellers.map(s => {
     const items = S.products.filter(p => p.seller_id === s.id), r = rentInfo(s), pay = payOf(s);
-    const expiring = items.filter(P_FILTERS.soon).length, out = items.filter(P_FILTERS.out).length;
+    const expiring = items.filter(p => P_FILTERS.soon(p) && !isExpired(p)).length, out = items.filter(P_FILTERS.out).length;
     const low = items.filter(p => p.stock > 0 && !isExpired(p) && p.stock <= s.low_stock).length;
     const flags = [expiring && `<button class="badge low" data-items="${s.id}" data-f="soon">${expiring} expiring</button>`,
       out && `<button class="badge bad" data-items="${s.id}" data-f="out">${out} out or expired</button>`,
@@ -2403,7 +2414,7 @@ $("#delYes").onclick = run(async () => {
 
 // ---------- labels ----------
 let labelCopies = {};  // product id -> number of stickers to print
-const shownLabels = () => { const f = $("#lfilter").value.toLowerCase(); return S.products.filter(p => !f || p.name.toLowerCase().includes(f) || p.barcode.includes(f)); };
+const shownLabels = () => { const f = $("#lfilter").value.toLowerCase(); return S.products.filter(p => !f || p.name.toLowerCase().includes(f) || (p.barcode + "," + (p.codes || "")).toLowerCase().includes(f)); };
 const labelHTML = p => `<div class="label">${esc(p.name)}<b>${peso(p.price)}</b>${barcodeSVG(p.barcode)}${esc(p.barcode)}</div>`;
 function renderLabels() {
   if (document.activeElement?.closest?.("#llist")) return renderLabelTotals();  // don't redraw under a number being typed
@@ -2415,7 +2426,7 @@ function renderLabels() {
 }
 // Total on the Print button, and a preview of the first sticker that will print
 function renderLabelTotals() {
-  const n = Object.values(labelCopies).reduce((a, b) => a + (b || 0), 0);
+  const n = S.products.reduce((a, p) => a + (labelCopies[p.id] || 0), 0);  // deleted products never print
   $("#lprint").textContent = n ? `Print ${n} label${n === 1 ? "" : "s"}` : "Print labels";
   const p = S.products.find(p => labelCopies[p.id] > 0) || shownLabels()[0];
   const roll = printerMethod() !== "browser";
@@ -2490,11 +2501,13 @@ const PERIODS = {
 };
 const markPeriod = () => document.querySelectorAll("#rperiod button").forEach(b =>
   b.setAttribute("aria-pressed", PERIODS[b.dataset.p]().join() === [$("#rfrom").value, $("#rto").value].join()));
+// The quick period picked is applied again on every refresh, so a tablet left on overnight shows the new day
+let reportPeriod = "today";
 $("#rperiod").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
-  [$("#rfrom").value, $("#rto").value] = PERIODS[b.dataset.p](); showReport();
+  reportPeriod = b.dataset.p; showReport();
 };
-$("#rfrom").onchange = $("#rto").onchange = () => showReport();
+$("#rfrom").onchange = $("#rto").onchange = () => { reportPeriod = null; showReport(); };
 $("#rfrom").value = $("#rto").value = today();
 const periodText = (from, to) => from === to ? from : `${from} to ${to}`;
 
@@ -2509,6 +2522,10 @@ $("#rtabs").onclick = e => { const b = e.target.closest("button"); if (b) showRe
 showReportTab(reportTab);
 
 const showReport = run(async () => {
+  if (reportPeriod) [$("#rfrom").value, $("#rto").value] = PERIODS[reportPeriod]();
+  if (!$("#rfrom").value) $("#rfrom").value = $("#rto").value || today();  // a cleared date box
+  if (!$("#rto").value) $("#rto").value = $("#rfrom").value;
+  if ($("#rfrom").value > $("#rto").value) [$("#rfrom").value, $("#rto").value] = [$("#rto").value, $("#rfrom").value];
   const from = $("#rfrom").value, to = $("#rto").value;
   markPeriod();
   const r = await api(`/api/report?from=${from}&to=${to}`);
@@ -2705,7 +2722,9 @@ const printRenters = run(async () => {
 // ---------- history ----------
 let history = [], viewing = null;
 $("#hfrom").value = $("#hto").value = today();
+let historyPeriod = "today";  // the quick period picked, applied again on each refresh (a tablet left on overnight)
 const showHistory = run(async () => {
+  if (historyPeriod) [$("#hfrom").value, $("#hto").value] = PERIODS[historyPeriod]();
   const from = $("#hfrom").value, to = $("#hto").value;
   document.querySelectorAll("#hperiod button").forEach(b => b.setAttribute("aria-pressed", PERIODS[b.dataset.p]().join() === [from, to].join()));
   const sales = await api(`/api/sales?from=${from}&to=${to}`), waiting = Local.pendingSaleUids();  // not yet sent to Google
@@ -2720,17 +2739,19 @@ function renderHistory() {
   const total = list.reduce((n, s) => n + s.total, 0), pcs = list.reduce((n, s) => n + s.items.reduce((m, i) => m + i.qty, 0), 0);
   const ewallet = list.reduce((n, s) => n + (s.epay || 0), 0), later = list.reduce((n, s) => n + (s.credit_to ? s.total : 0), 0), sold = list.filter(s => !s.refund_of).length;
   const back = -list.filter(s => s.refund_of).reduce((n, s) => n + s.total, 0);
-  $("#hkpis").innerHTML = [["Sales", sold, back ? `${list.length - sold} refund${list.length - sold === 1 ? "" : "s"}: −${peso(back)}` : q ? "matching your search" : periodText($("#hfrom").value, $("#hto").value)],
+  const capped = history.length >= 500;  // Google sends the newest 500: the totals here would be short
+  $("#hkpis").innerHTML = [["Sales", sold, capped ? "newest 500 only: see Reports for the full total" : back ? `${list.length - sold} refund${list.length - sold === 1 ? "" : "s"}: −${peso(back)}` : q ? "matching your search" : periodText($("#hfrom").value, $("#hto").value)],
     ["Total", peso(total), ewallet || later ? `cash ${peso(total - ewallet - later)}${ewallet ? ` · e-wallet ${peso(ewallet)}` : ""}${later ? ` · pay later ${peso(later)}` : ""}` : "cash taken"],
     ["Average sale", sold ? peso((total + back) / sold) : "–", "per customer"], ["Items sold", pcs, "pieces"]]
     .map(([k, v, x]) => `<div class="kpi"><span>${k}</span><b>${v}</b><small>${esc(x)}</small></div>`).join("");
   let day = "";
-  const counters = new Set(list.map(s => s.counter || "")).size > 1;  // name the till only when there is more than one
+  const tillOf = s => s.counter || "Counter 1";  // sales from before counters existed
+  const counters = new Set(list.map(tillOf)).size > 1;  // name the till only when there is more than one
   $("#hlist").innerHTML = list.map(s => {
-    const d = s.ts.slice(0, 10), mine = list.filter(x => x.ts.startsWith(d)), head = d !== day;
+    const d = s.ts.slice(0, 10), mine = list.filter(x => x.ts.startsWith(d) && !x.refund_of), head = d !== day;
     day = d;
     const items = s.items.slice(0, 2).map(i => `${esc(i.name)} ×${Math.abs(i.qty)}`).join(", ") + (s.items.length > 2 ? ` <span class="muted">+${s.items.length - 2} more</span>` : "");
-    const who = [s.cashier, counters ? s.counter : ""].filter(Boolean).map(esc).join(" · ");
+    const who = [s.cashier, counters ? tillOf(s) : ""].filter(Boolean).map(esc).join(" · ");
     return (head ? `<tr class="dayrow"><td colspan="4">${new Date(d + "T12:00").toLocaleDateString("en-PH", {weekday: "short", month: "short", day: "numeric", year: "numeric"})}<small>${mine.length} sale${mine.length === 1 ? "" : "s"}</small></td><td class="num">${peso(mine.reduce((n, x) => n + x.total, 0))}</td></tr>` : "")
       + `<tr data-i="${history.indexOf(s)}"><td class="htime"><b>${s.ts.slice(11, 16)}</b>${who ? `<small>${who}</small>` : ""}${s.waiting ? '<div><span class="badge low">waiting to sync</span></div>' : ""}</td>
         <td class="hrc"><b>${esc(s.id)}</b>${refundBadge(s)}</td><td class="hitems">${items}</td><td class="hpay">${payTag(s)}</td><td class="num${s.refund_of ? " bad" : ""}">${peso(s.total)}</td></tr>`;
@@ -2746,9 +2767,9 @@ function payTag(s) {
 }
 $("#hperiod").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
-  [$("#hfrom").value, $("#hto").value] = PERIODS[b.dataset.p](); showHistory();
+  historyPeriod = b.dataset.p; showHistory();
 };
-$("#hfrom").onchange = $("#hto").onchange = () => showHistory();
+$("#hfrom").onchange = $("#hto").onchange = () => { historyPeriod = null; showHistory(); };
 $("#hsearch").oninput = renderHistory;
 $("#hlist").onclick = e => {
   const tr = e.target.closest("tr[data-i]"); if (!tr) return;
@@ -2796,6 +2817,7 @@ function renderRefund() {
   $("#rfOk").disabled = !t;
 }
 $("#rfLines").oninput = renderRefund;
+enterToNext($("#rfLines"));
 $("#rfLines").onclick = e => {
   const b = e.target.closest("button[data-d]"); if (!b) return;
   const i = b.parentElement.querySelector("input");
@@ -2813,7 +2835,7 @@ $("#rfForm").onsubmit = once(async e => {
   toast(r.credit_to ? `${peso(-r.total)} taken off what ${s.credit_to} owes` : `Refunded: give back ${peso(-r.total)}${f.via.value ? ` by ${f.via.value}` : " in cash"}`, false, 8000);
   await load(); await showHistory();
   // Show the refund slip, ready to print for the customer
-  viewing = history.find(x => x.uid === uid);
+  viewing = history.find(x => x.uid === uid) || {...r, uid, id: receiptNo({uid}), counter: myCounter()};  // History may show other days
   if (viewing) showSale();
   if (!f.via.value && !r.credit_to && store.get("cashKick", false)) openDrawer();  // cash to give back
 });
@@ -2837,6 +2859,7 @@ function renderPayout() {
   $("#poPayLabel").textContent = t < 0 ? "Renter pays the store" : "To pay the renter";
   $("#poPay").textContent = peso(Math.abs(t)); $("#poPay").className = "total" + (t < 0 ? " bad" : "");
   $("#poViaLabel").textContent = t < 0 ? "Received by" : "Paid by";
+  if (S.drawer?.current) $("#poVia").options[0].textContent = t < 0 ? "Cash into the drawer" : "Cash from the drawer";
 }
 const openPayout = run(async s => {
   paying_ = s; payState = payOf(s);
@@ -3259,7 +3282,7 @@ function renderDrawer() {
       <div class="dmain"><div class="dexp"><span>Expected in drawer</span><b>${peso(cur.expected)}</b><small>cash that should be there now</small></div>
         <div class="dacts"><button data-d="in">+ Money in</button><button data-d="out">− Money out</button>${store.get("cashKick", false) && printerMethod() !== "browser" ? '<button data-d="kick">Open drawer</button>' : ""}<button class="primary dbig" data-d="close">Close and count</button></div></div>
       <div class="dcalc">${[["", "Starting cash", peso(cur.start), "counted when opened"],
-        ["+", "Cash sales", peso(cur.cash_sales), `${cur.n} sale${cur.n === 1 ? "" : "s"}${ew.length ? " · e-wallet not included" : ""}`],
+        ["+", "Cash sales", peso(cur.cash_sales), `${cur.n} receipt${cur.n === 1 ? "" : "s"}${ew.length ? " · e-wallet not included" : ""}`],
         ["+", "Money in", peso(cur.ins), "added to the drawer"], ["−", "Money out", peso(cur.outs), "taken from the drawer"]]
         .map(([o, k, v, x]) => `<div><span>${o ? `<em>${o}</em>` : ""}${k}</span><b>${v}</b><small>${esc(x)}</small></div>`).join("")}</div>
       ${ew.length ? `<p class="muted dew">Paid by e-wallet (not in the drawer): ${ew.map(p => `${esc(p.via)} ${peso(p.amount)}`).join(" · ")}</p>` : ""}</div>
@@ -3313,6 +3336,8 @@ function renderCount() {
   $("#cntDiff").className = d < 0 ? "bad" : d > 0 ? "warn" : "good";
 }
 $("#dens").oninput = renderCount;
+// Enter in a count box goes to the next box (it used to save the count before it was finished)
+enterToNext($("#dens"));
 $("#cntSame").onclick = () => {
   document.querySelectorAll("#dens input").forEach(i => i.value = "");
   $('#dens [data-den="other"]').value = $("#cntSame").dataset.v;
@@ -3413,7 +3438,7 @@ $("#cashierTag").onclick = run(async () => { const n = await askCashier(); if (n
 renderCashier();
 $("#counterName").onchange = run(async e => {
   const v = e.target.value.trim().slice(0, 30);
-  if (S.drawer?.current && v !== (store.get("counter", "").trim())) {
+  if (S.drawer?.current && (v || "Counter 1") !== myCounter()) {
     if (!confirm(`${myCounter()}'s drawer is open. This device will now use ${v || "Counter 1"}'s drawer instead. Continue?`)) { e.target.value = store.get("counter", ""); return; }
   }
   store.set("counter", v); await load(); toast(`This device is now ${myCounter()}`);
@@ -3422,6 +3447,7 @@ function renderSettings() {
   if (document.activeElement !== $("#counterName")) $("#counterName").value = store.get("counter", "");
   const f = $("#setform");
   // Fill the form from the saved settings, but never over what the user is typing (the 15s refresh used to wipe it)
+  if (!$("#st-store").offsetParent) setDirty = false;  // typing left unsaved in a closed pane is dropped
   if (!setDirty) for (const k of ["store_name", "receipt_address", "receipt_phone", "receipt_footer", "smtp_from"]) f[k].value = S.settings[k] || "";
   if (document.activeElement !== $("#rentNotice")) $("#rentNotice").value = S.settings.rent_notice_days || "3";
   renderReceiptPreview(); renderSmsEditor();
