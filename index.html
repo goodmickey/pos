@@ -186,7 +186,12 @@ label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;
 .pay:disabled{background:var(--chip);color:var(--muted);opacity:1}
 .ghost{background:none;color:var(--muted)}
 .ghost:hover{background:var(--badsoft);color:var(--bad)}
-
+/* cooked food (bulalo): dine in or take out, chosen before Charge */
+.dinetake{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.dinetake span{font-size:13px;color:var(--muted);margin-right:auto}
+.dinetake button{min-height:44px;padding:8px 14px;border-radius:var(--radius);background:var(--chip);color:var(--ink);font-weight:600}
+.dinetake button[aria-pressed=true]{background:var(--primary);color:var(--onprimary)}
+.dinetake.need button{box-shadow:inset 0 0 0 2px var(--bad)}
 /* pop-ups */
 dialog{border:0;border-radius:12px;padding:22px;width:min(380px,92vw);background:var(--raised);color:var(--ink);box-shadow:var(--shade)}
 dialog::backdrop{background:rgba(0,0,0,.5)}
@@ -718,7 +723,8 @@ h3{font-size:17px;font-weight:600}
 /* phones: the Category column shifts the old rule (hide 2 and 5); show Item, Price, Stock */
 @media(max-width:700px){#products th:nth-child(5),#products td:nth-child(5){display:table-cell}
   #products th:nth-child(2),#products td:nth-child(2),#products th:nth-child(3),#products td:nth-child(3),#products th:nth-child(6),#products td:nth-child(6){display:none}}
-
+#pform .cookedrow{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--radius);background:var(--chip);font-size:14px;line-height:1.35}
+#pform .cookedrow .switch{flex:none}
 /* ===== Page: sellers ===== */
 #sellers .scards{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;align-items:start}
 #sellers .scard{gap:12px;padding:16px;position:relative}
@@ -937,6 +943,8 @@ h3{font-size:17px;font-weight:600}
       <div class="ticket-items"><table><tbody id="cart"></tbody></table></div>
       <div class="ticket-foot">
         <div class="sumrow"><span>Total</span><span class="total" id="total">₱0.00</span></div>
+        <div class="dinetake" id="dinetake" role="group" aria-label="Dine in or take out" hidden><span>For the cooked food:</span>
+          <button type="button" data-ot="Dine in" aria-pressed="false">🍲 Dine in</button><button type="button" data-ot="Take out" aria-pressed="false">🥡 Take out</button></div>
         <div class="paywith" id="paywith" role="group" aria-label="Paid by"></div>
         <div class="epay" id="epaybox" hidden>
           <label><span id="epayLabel">GCash amount</span><span class="cashbox"><span>₱</span><input id="epay" type="number" step="0.01" min="0" inputmode="decimal" aria-label="E-wallet amount"></span></label>
@@ -1238,15 +1246,18 @@ h3{font-size:17px;font-weight:600}
       <label>Category <input name="category" list="catList" maxlength="40" placeholder="e.g. Nuts, Candy, Drinks"></label>
       <datalist id="catList"></datalist>
       <label>Owner <select name="seller_id"></select></label>
+      <label class="cookedrow"><input type="checkbox" name="cooked" class="switch"><span><b>Cooked here</b> (like bulalo): always available, no stock count and no expiry. The sale asks Dine in or Take out.</span></label>
       <h4 class="fsec">Price and cost</h4>
       <label>Price (₱) <input name="price" type="number" step="0.01" min="0" inputmode="decimal" required></label>
       <label>Cost per piece (₱) <input name="cost" type="number" step="0.01" min="0" inputmode="decimal" placeholder="What the store paid"></label>
       <p class="muted fhint" id="pmargin"></p>
+      <div id="pstockdates">
       <h4 class="fsec">Stock and dates</h4>
       <label>Stock (pcs) <input name="stock" type="number" step="1" value="0" inputmode="numeric" required></label>
       <label>Manufacturing date <input name="mfg_date" type="date"></label>
       <label>Expiry date <input name="expiry" type="date"></label>
       <label>Notify seller on (date seller advised) <input name="notify_on" type="date"></label>
+      </div>
       <h4 class="fsec">Photo and barcodes</h4>
       <label>Barcode <input name="barcode" placeholder="Scan it, or blank = generate"></label>
       <label>Other barcodes <input name="codes" placeholder="Packs of this item with a different code, comma-separated"></label>
@@ -1700,6 +1711,7 @@ const photoImg = p => S.photos[p.id] ? `<img class="pimg" src="${esc(S.photos[p.
 const thumb = p => photoImg(p) || `<span class="pimg ini" style="background:${ownerColor(p.seller_id, true)}">${esc((p.name.trim()[0] || "?").toUpperCase())}</span>`;
 // Stock badge: [text, "" | "low" | "bad"]; low = at or under the seller's alert level (5 for the store's own goods)
 function stockState(p) {
+  if (p.cooked) return ["Cooked here", ""];  // bulalo: always available
   const s = S.sellers.find(s => s.id === p.seller_id), low = s ? s.low_stock : 5;
   return isExpired(p) ? ["Expired", "bad"] : p.stock <= 0 ? ["Out of stock", "bad"] : [`${p.stock} left`, p.stock <= low ? "low" : ""];
 }
@@ -1722,13 +1734,13 @@ $("#tiles").onclick = run(async e => {
 let qtyFor = null;
 function askQty(p) {
   if (isExpired(p)) return toast(`${p.name} is EXPIRED (${p.expiry}). Do not sell, pull it out.`, true);
-  const inCart = cart.find(l => l.id === p.id)?.qty || 0, left = p.stock - inCart;
+  const inCart = cart.find(l => l.id === p.id)?.qty || 0, left = p.cooked ? Infinity : p.stock - inCart;  // cooked: always available
   if (left < 1) return toast(p.stock < 1 ? `${p.name} is out of stock` : `All ${p.stock} ${p.name} are already in this sale`, true);
   qtyFor = p;
   $("#qtyName").textContent = p.name;
   $("#qtyImg").hidden = !S.photos[p.id]; $("#qtyImg").src = S.photos[p.id] || "";
-  $("#qtyInfo").textContent = `${peso(p.price)} each · ${left} available${inCart ? ` · ${inCart} already in this sale` : ""}`;
-  $("#qty").value = 1; $("#qty").max = left;
+  $("#qtyInfo").textContent = `${peso(p.price)} each · ${p.cooked ? "cooked here" : `${left} available`}${inCart ? ` · ${inCart} already in this sale` : ""}`;
+  $("#qty").value = 1; $("#qty").max = p.cooked ? "" : left;
   $("#qtyDlg").showModal();
   if (!matchMedia("(pointer:coarse)").matches) $("#qty").select();  // touch: use the buttons, no keyboard pop-up
 }
@@ -1749,7 +1761,7 @@ $("#qtyDlg").onclose = () => { if (onSell()) $("#scan").focus(); };
 function addToCart(p, qty = 1) {
   if (isExpired(p)) return toast(`${p.name} is EXPIRED (${p.expiry}). Do not sell, pull it out.`, true);
   const line = cart.find(l => l.id === p.id), want = (line ? line.qty : 0) + qty;
-  if (want > p.stock) return toast(`Only ${p.stock} ${p.name} in stock`, true);
+  if (!p.cooked && want > p.stock) return toast(`Only ${p.stock} ${p.name} in stock`, true);
   if (want < 1) return;
   line ? line.qty = want : cart.push({id: p.id, name: p.name, price: p.price, qty});
   renderCart();
@@ -1787,7 +1799,19 @@ function renderCart() {
   $("#changeLabel").textContent = show && short ? "Short by" : "Change";
   $("#change").textContent = show ? peso(Math.abs(cash - due)) : "–";
   $("#change").className = !show ? "" : short ? "bad" : "good";
+  renderOrderType();
 }
+// Cooked food (bulalo) in the sale: eaten here or taken home, asked before the sale is charged
+let orderType = "";
+const needsOrderType = () => cart.some(l => S.products.find(p => p.id === l.id)?.cooked);
+function renderOrderType() {
+  $("#dinetake").hidden = !needsOrderType();
+  document.querySelectorAll("#dinetake [data-ot]").forEach(b => b.setAttribute("aria-pressed", b.dataset.ot === orderType));
+}
+$("#dinetake").onclick = e => {
+  const b = e.target.closest("[data-ot]"); if (!b) return;
+  orderType = b.dataset.ot; $("#dinetake").classList.remove("need"); renderOrderType(); $("#scan").focus();
+};
 // Paid by: cash, or GCash / Maya / bank QR for all of it (or part, with the rest in cash). Each sale starts as cash.
 const PAY_LATER = "Pay later";
 $("#paywith").innerHTML = ["", ...PAY_VIA, PAY_LATER].map(v => `<button type="button" data-via="${v}">${v || "Cash"}</button>`).join("");
@@ -1803,7 +1827,7 @@ function amounts() {
   if (payVia === PAY_LATER) return {total, epay: 0, due: 0};
   return {total, epay, due: Math.round(Math.max(0, total - epay) * 100) / 100};
 }
-const resetPayment = () => { payVia = ""; $("#cash").value = $("#epay").value = $("#eref").value = $("#laterName").value = ""; };
+const resetPayment = () => { payVia = ""; orderType = ""; $("#cash").value = $("#epay").value = $("#eref").value = $("#laterName").value = ""; };
 $("#epay").oninput = renderCart;
 $("#epay").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("#eref").focus(); } };
 // Enter after the reference moves on but never charges: a product scanned here by mistake must not finish the sale
@@ -1868,12 +1892,13 @@ const pay = run(async () => {
     $("#cash").value = cash; renderCart();
   }
   if (cash < due) return toast(`Cash received (${peso(cash)}) is less than ${via ? "the rest to pay" : "the total"} (${peso(due)})`, true);
+  if (needsOrderType() && !orderType) { $("#dinetake").classList.add("need"); return toast("Tap Dine in or Take out first", true); }
   if (!myCashier()) {
     paying = true;
     try { await askCashier(); } finally { paying = false; }
     if (!myCashier()) return toast("Enter the cashier's name to finish the sale", true);
   }
-  const sale = {uid: newUid(), ts: localTime(), cash, cashier: myCashier(),
+  const sale = {uid: newUid(), ts: localTime(), cash, cashier: myCashier(), ...(needsOrderType() ? {order_type: orderType} : {}),
                 ...(later ? {credit_to: who} : {}), ...(via ? {pay_via: via, epay, epay_ref: ref} : {}), items: cart.map(({id, qty, price, name}) => { const p = S.products.find(x => x.id === id); return {id, qty, price, name, seller_id: p?.seller_id ?? null, cost: p?.cost ?? null}; })};
   paying = true;
   try { lastSale = {...await api("/api/sale", sale), id: receiptNo(sale)}; }  // saved on this device at once
@@ -1968,7 +1993,7 @@ function receiptHTML(s, label) {
   const logo = receiptLogo();
   return `<div class="receipt"><div style="text-align:center">${logo ? `<img src="${logoURL(logo)}" alt="" style="width:${Math.round(logo.w / 384 * 100)}%;display:block;margin:0 auto 4px;image-rendering:pixelated">` : ""}<b>${esc(storeName())}</b><br>
     ${st.receipt_address ? esc(st.receipt_address) + "<br>" : ""}${st.receipt_phone ? esc(st.receipt_phone) + "<br>" : ""}
-    Date: ${s.ts.replace("T", " ").slice(0, 16)}<br>Receipt No: <b>${esc(s.id)}</b>${s.cashier ? `<br>Cashier: ${esc(s.cashier)}` : ""}${s.refund_of ? "<br><b>*** REFUND ***</b>" : ""}${label ? `<br><b>*** ${label} ***</b>` : ""}</div><hr><table style="width:100%">
+    Date: ${s.ts.replace("T", " ").slice(0, 16)}<br>Receipt No: <b>${esc(s.id)}</b>${s.cashier ? `<br>Cashier: ${esc(s.cashier)}` : ""}${s.order_type ? `<br><b>*** ${esc(s.order_type.toUpperCase())} ***</b>` : ""}${s.refund_of ? "<br><b>*** REFUND ***</b>" : ""}${label ? `<br><b>*** ${label} ***</b>` : ""}</div><hr><table style="width:100%">
     ${s.items.map(i => `<tr><td>${esc(i.name)}<br>&nbsp;${i.qty} x ${peso(i.price)}</td><td class="num" style="vertical-align:bottom">${peso(i.qty * i.price)}</td></tr>`).join("")}
     </table><hr><table style="width:100%"><tr><td>TOTAL</td><td class="num"><b>${peso(s.total)}</b></td></tr>
     ${s.epay > 0 ? `<tr><td>${esc(s.pay_via)}</td><td class="num">${peso(s.epay)}</td></tr><tr><td colspan="2">&nbsp;Ref ${esc(s.epay_ref)}</td></tr>` : ""}
@@ -2025,6 +2050,7 @@ function receiptBytes(s, label = "") {
   t.line(`Date: ${String(s.ts).replace("T", " ").slice(0, 16)}`);
   t.bold(1); t.line(`Receipt No: ${s.id}`); t.bold(0);
   if (s.cashier) t.text(`Cashier: ${s.cashier}`);
+  if (s.order_type) { t.bold(1); t.line(`*** ${s.order_type.toUpperCase()} ***`); t.bold(0); }  // bulalo: dine in / take out
   if (s.refund_of) { t.bold(1); t.line("*** REFUND ***"); t.bold(0); }
   if (label) { t.bold(1); t.line(`*** ${label} ***`); t.bold(0); }
   t.center(0); t.rule();
@@ -2117,7 +2143,9 @@ function expiryCell(p) {
 }
 // Products list: summary tiles, search, status chips (low stock, expiring, out of stock) and an owner filter
 let pFilter = "";
-const P_FILTERS = {low: p => stockState(p)[1] === "low" || (p.stock <= 0 && !isExpired(p)), soon: p => p.stock > 0 && dueSoon(p), out: p => p.stock <= 0 || isExpired(p)};
+// Cooked items (bulalo) have no stock, so they never need restocking
+const P_FILTERS = {low: p => !p.cooked && (stockState(p)[1] === "low" || (p.stock <= 0 && !isExpired(p))), soon: p => !p.cooked && p.stock > 0 && dueSoon(p),
+  out: p => !p.cooked && (p.stock <= 0 || isExpired(p))};
 function renderProducts() {
   const sel = $("#pform").seller_id, keep = sel.value;  // the background refresh must not reset a product being edited
   const owners = S.sellers.map(s => `<option value="${s.id}">${esc(s.name)}${s.shelf ? " · shelf " + esc(s.shelf) : ""}</option>`).join("");
@@ -2145,7 +2173,7 @@ function renderProducts() {
       <td><div class="thumbcell">${thumb(p)}<div><b>${esc(p.name)}</b><small>${esc(p.barcode)}</small></div></div></td>
       <td>${p.category ? `<span class="pcat">${esc(p.category)}</span>` : '<span class="muted">–</span>'}</td>
       <td><span class="owner-cell"><i class="dot" style="background:${ownerColor(p.seller_id, true)}"></i> ${esc(owner(p.seller_id))}</span></td>
-      <td class="num">${peso(p.price)}</td><td class="num"><span class="stockcell"><span class="badge ${cls}">${note}</span><button class="restock${note === "Expired" ? " need" : ""}" data-remove="${p.id}" title="Remove from stock: spoiled, damaged…" aria-label="Remove stock of ${esc(p.name)}">−</button><button class="restock${cls && note !== "Expired" ? " need" : ""}" data-restock="${p.id}" title="Restock: add pieces" aria-label="Restock ${esc(p.name)}">+</button></span></td><td>${expiryCell(p)}</td></tr>`; }).join("")
+      <td class="num">${peso(p.price)}</td><td class="num"><span class="stockcell"><span class="badge ${cls}">${note}</span>${p.cooked ? "" : `<button class="restock${note === "Expired" ? " need" : ""}" data-remove="${p.id}" title="Remove from stock: spoiled, damaged…" aria-label="Remove stock of ${esc(p.name)}">−</button><button class="restock${cls && note !== "Expired" ? " need" : ""}" data-restock="${p.id}" title="Restock: add pieces" aria-label="Restock ${esc(p.name)}">+</button>`}</span></td><td>${expiryCell(p)}</td></tr>`; }).join("")
     || `<tr><td colspan="6" class="muted">${!P.length ? "No products yet. Tap New product to add one." : pFilter && !f && !o ? none[pFilter] : "No product matches."}</td></tr>`;
 }
 $("#pchips").onclick = e => { const b = e.target.closest("button"); if (b) { pFilter = b.dataset.pf; renderProducts(); } };
@@ -2227,6 +2255,9 @@ function showMargin() {
   $("#pmargin").innerHTML = renter ? "" : !(cost >= 0) || !(price >= 0) ? "Add the cost to see the profit on each piece."
     : `Profit per piece: <b class="${price - cost < 0 ? "bad" : ""}">${peso(price - cost)}</b>${price ? ` (${Math.round((price - cost) / price * 100)}% of the price)` : ""}`;
 }
+// Cooked here (bulalo): no stock and no dates to fill in
+const showCooked = () => { $("#pstockdates").hidden = $("#pform").cooked.checked; };
+$("#pform").cooked.addEventListener("change", showCooked);
 $("#pform").price.addEventListener("input", showMargin);
 $("#pform").cost.addEventListener("input", showMargin);
 $("#pform").seller_id.addEventListener("change", showMargin);
@@ -2240,6 +2271,7 @@ function editProduct(p) {
   f.stock_was.value = p?.id ? p.stock : "";  // saving applies only the change typed, never overwrites newer sales
   f.codes_was.value = p?.id ? p.codes || "" : "";  // ...and only the barcodes added or removed here
   $("#pformTitle").textContent = p?.id ? "Edit product" : "New product";
+  f.cooked.checked = !!p?.cooked; showCooked();
   showMargin();
   $("#pdel").hidden = !p?.id;
   newPhoto = undefined; showFormPhoto(p?.id && S.photos[p.id]);
@@ -2289,7 +2321,8 @@ $("#pform").barcode.onkeydown = e => { if (e.key === "Enter") { e.preventDefault
 $("#pform").onsubmit = once(async e => {
   e.preventDefault();
   const body = Object.fromEntries(new FormData(e.target));
-  if (body.seller_id) body.cost = "";  // a renter's item: the store's cost doesn't apply (the field is hidden)
+  if (body.seller_id) body.cost = "";
+  body.cooked = e.target.cooked.checked ? "1" : "";  // always sent, so switching it off is saved too  // a renter's item: the store's cost doesn't apply (the field is hidden)
   const r = await api("/api/products", {...body, uid: newUid()});
   if (newPhoto !== undefined) await api("/api/photo", {id: r.id, photo: newPhoto, at: localTime()});
   toast(`Saved. Barcode ${r.barcode}`); $("#pDlg").close(); await load();
@@ -2562,6 +2595,8 @@ const showReport = run(async () => {
     <div class="stack">${profitCard(pf)}
     ${card("By owner", "what you owe each seller", reportTable(["Owner", "Share", "Sold", "Amount"], r.by_owner.map(x =>
       `<tr><td>${esc(x.owner)}${x.shelf ? `<div class="muted">Shelf ${esc(x.shelf)}</div>` : ""}</td>${bar(x.amount)}<td class="num">${x.qty}</td><td class="num">${peso(x.amount)}</td></tr>`), "No sales in this period"))}
+    ${(r.by_order || []).length ? card("Dine in / Take out", "cooked food (bulalo) sales", reportTable(["Order", "Share", "Sales", "Amount"], r.by_order.map(x =>
+      `<tr><td>${x.type === "Dine in" ? "🍲" : "🥡"} ${esc(x.type)}</td>${bar(x.total)}<td class="num">${x.n}</td><td class="num">${peso(x.total)}</td></tr>`), "")) : ""}
     ${(r.by_counter || []).length > 1 ? card("By counter", "", reportTable(["Counter", "Share", "Sales", "Amount"], r.by_counter.map(x =>
       `<tr><td>${esc(x.counter)}</td>${bar(x.total)}<td class="num">${x.n}</td><td class="num">${peso(x.total)}</td></tr>`), "")) : ""}
     ${removedCard(r.removed)}</div>`;
@@ -2754,7 +2789,7 @@ function renderHistory() {
     const who = [s.cashier, counters ? tillOf(s) : ""].filter(Boolean).map(esc).join(" · ");
     return (head ? `<tr class="dayrow"><td colspan="4">${new Date(d + "T12:00").toLocaleDateString("en-PH", {weekday: "short", month: "short", day: "numeric", year: "numeric"})}<small>${mine.length} sale${mine.length === 1 ? "" : "s"}</small></td><td class="num">${peso(mine.reduce((n, x) => n + x.total, 0))}</td></tr>` : "")
       + `<tr data-i="${history.indexOf(s)}"><td class="htime"><b>${s.ts.slice(11, 16)}</b>${who ? `<small>${who}</small>` : ""}${s.waiting ? '<div><span class="badge low">waiting to sync</span></div>' : ""}</td>
-        <td class="hrc"><b>${esc(s.id)}</b>${refundBadge(s)}</td><td class="hitems">${items}</td><td class="hpay">${payTag(s)}</td><td class="num${s.refund_of ? " bad" : ""}">${peso(s.total)}</td></tr>`;
+        <td class="hrc"><b>${esc(s.id)}</b>${refundBadge(s)}</td><td class="hitems">${items}${s.order_type ? ` <span class="badge">${s.order_type === "Dine in" ? "🍲" : "🥡"} ${esc(s.order_type)}</span>` : ""}</td><td class="hpay">${payTag(s)}</td><td class="num${s.refund_of ? " bad" : ""}">${peso(s.total)}</td></tr>`;
   }).join("") || (q ? `<tr class="hempty"><td colspan="5"><b>No sale matches “${esc($("#hsearch").value.trim())}”</b>Check the receipt number, or choose more days above.</td></tr>`
     : `<tr class="hempty"><td colspan="5"><b>No sales in these dates</b>Choose other days above.</td></tr>`);
 }
@@ -3150,6 +3185,7 @@ function openScanIn(p = null) {
 }
 function scanIn(code) {
   const hit = byCode(code), p = sin.p;
+  if (hit && hit.cooked) { scanBeep(false, true); return sinSay(`${hit.name} is cooked here: it has no stock to count.`, "bad"); }
   if (!p && !hit) { scanBeep(false, true); return sinSay(`${code} is not in your products. Open the product and tap + then Scan pieces instead to link it.`, "bad"); }
   if (!p) {
     sin.p = hit; sin.n = 1;

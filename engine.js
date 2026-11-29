@@ -7,11 +7,12 @@
  * Then Deploy -> New deployment -> Web app (Execute as: Me, Who has access: Anyone) and copy the Web app URL.
  */
 const TZ = "Asia/Manila";
-const DEFAULT_NOTIFY_DAYS = 3;  // used when the seller gave no notify date
+const DEFAULT_NOTIFY_DAYS = 3;
+const ORDER_TYPES = ["Dine in", "Take out"];  // for cooked items (bulalo)  // used when the seller gave no notify date
 const SHEETS = {
-  Products: ["id", "barcode", "name", "price", "stock", "seller_id", "expiry", "mfg_date", "notify_on", "photo_at", "cost", "category", "fav", "codes"],  // cost: what the store paid per piece; fav: 1 = starred on the Sell screen; codes: more barcodes of the same item, comma-separated
+  Products: ["id", "barcode", "name", "price", "stock", "seller_id", "expiry", "mfg_date", "notify_on", "photo_at", "cost", "category", "fav", "codes", "cooked"],  // cooked: 1 = made in the store (bulalo): always available, no stock count, no dates;  // cost: what the store paid per piece; fav: 1 = starred on the Sell screen; codes: more barcodes of the same item, comma-separated
   Sellers: ["id", "name", "email", "phone", "shelf", "rent", "low_stock", "rent_start", "renew_answer", "renew_for", "renew_at", "commission", "deleted"],  // commission: % the store keeps of their sales
-  Sales: ["id", "uid", "ts", "total", "cash", "pay_via", "epay", "epay_ref", "refund_of", "reason", "credit_to", "counter", "cashier"],  // cashier: who was selling (printed on the receipt)  // pay_via/epay: GCash, Maya...; refund_of: uid
+  Sales: ["id", "uid", "ts", "total", "cash", "pay_via", "epay", "epay_ref", "refund_of", "reason", "credit_to", "counter", "cashier", "order_type"],  // order_type: "Dine in" / "Take out" (cooked items);  // cashier: who was selling (printed on the receipt)  // pay_via/epay: GCash, Maya...; refund_of: uid
   SaleItems: ["sale_id", "product_id", "name", "seller_id", "qty", "price", "cost"],  // cost at the time of the sale
   Alerts: ["product_id", "kind", "ref"],
   Emails: ["id", "to_addr", "subject", "body", "created", "sent", "error", "seller_id"],
@@ -291,10 +292,13 @@ function saveProduct_(d) {
     if (other) bad_("Barcode " + c + " is already used by " + other.name);
   }
   if (!old && d.stock_was !== undefined && d.stock_was !== "") bad_("Product not found (was it deleted?)");  // an edit, not a new product
+  // Cooked here (bulalo): always available, so no stock count and no dates. Old app versions send no "cooked": kept
+  p.cooked = "cooked" in d ? (d.cooked && String(d.cooked) !== "0" ? 1 : null) : old ? old.cooked || null : null;
+  if (p.cooked) { p.stock = old ? Number(old.stock) || 0 : 0; p.expiry = p.mfg_date = p.notify_on = null; }
   if (old) {
     // The edit form sends the stock it showed when opened (stock_was): only the change typed there is applied, so
     // sales made meanwhile on this or another device still count. (Old app versions send no stock_was: stock as typed.)
-    if (d.stock_was !== undefined && d.stock_was !== "") {
+    if (d.stock_was !== undefined && d.stock_was !== "" && !p.cooked) {
       const change = p.stock - num_(d.stock_was, "Stock");
       p.stock = (Number(old.stock) || 0) + change;
       if (change && d.uid) insert_("Adjustments", {uid: String(d.uid), ts: now_(), product_id: old.id, name: p.name, seller_id: p.seller_id, qty: change, price: p.price, reason: "Edit", note: null, cost: null});
@@ -325,6 +329,7 @@ function restock_(d) {
   if (!Number.isInteger(add) || add <= 0) bad_("Pieces to add must be a whole number above 0");
   const p = rows_("Products").find(r => r.id === Number(d.id));
   if (!p) bad_("Product not found (was it deleted?)");
+  if (p.cooked) bad_(p.name + " is cooked here: it has no stock to count");
   p.stock += add;
   if ("expiry" in d) {
     const e = d.expiry || null, n = d.notify_on || null;
@@ -351,6 +356,7 @@ function adjust_(d) {
   if (ADJUST_REASONS.indexOf(reason) < 0) bad_("Choose why the stock is removed");
   const p = rows_("Products").find(r => r.id === Number(d.id));
   if (!p) bad_("Product not found (was it deleted?)");
+  if (p.cooked) bad_(p.name + " is cooked here: it has no stock to count");
   p.stock -= qty;
   update_("Products", p);
   const ts = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(d.ts || "") ? d.ts.slice(0, 19) : now_();
@@ -514,13 +520,15 @@ function sale_(d) {
   if (via && !refundOf && ref.length < 4) bad_("Enter the " + via + " reference number (at least the last 4 digits)");
   const cash = refundOf || creditTo ? 0 : via ? Number(d.cash) || 0 : Number(d.cash) || total;  // cash received (older apps always sent it)
   const ts = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(d.ts || "") ? d.ts.slice(0, 19) : now_();
+  const orderType = d.order_type ? String(d.order_type) : null;  // bulalo: eaten here or taken home
+  if (orderType && ORDER_TYPES.indexOf(orderType) < 0) bad_("Unknown order type: " + orderType);
   // A new sale number: after every number used before (a row deleted by hand in the Sheet never gives its number again)
   const id = Math.max(nextId_(sales), rows_("SaleItems").reduce((m, i) => Math.max(m, i.sale_id || 0), 0) + 1), cashier = String(d.cashier || "").trim().slice(0, 40) || null;
-  insert_("Sales", {id: id, uid: uid, ts: ts, total: total, cash: cash, pay_via: via, epay: epay || null, epay_ref: ref || null, refund_of: refundOf, reason: reason, credit_to: creditTo, counter: counter_(d.counter), cashier: cashier});
+  insert_("Sales", {id: id, uid: uid, ts: ts, total: total, cash: cash, pay_via: via, epay: epay || null, epay_ref: ref || null, refund_of: refundOf, reason: reason, credit_to: creditTo, counter: counter_(d.counter), cashier: cashier, order_type: orderType});
   insertMany_("SaleItems", lines.map(l => ({sale_id: id, product_id: l.id, name: l.name, seller_id: l.seller_id, qty: l.qty, price: l.price, cost: l.cost})));
   const restock = !refundOf || d.restock !== false;  // refunded goods go back on the shelf unless spoiled / damaged
-  lines.forEach(l => { if (l.p && restock) update_("Products", Object.assign(l.p, {stock: l.p.stock - l.qty})); });
-  return {id: id, ts: ts, total: total, cash: cash, cashier: cashier, pay_via: via, epay: epay, epay_ref: ref, refund_of: refundOf, reason: reason, credit_to: creditTo,
+  lines.forEach(l => { if (l.p && restock && !l.p.cooked) update_("Products", Object.assign(l.p, {stock: l.p.stock - l.qty})); });
+  return {id: id, ts: ts, total: total, cash: cash, cashier: cashier, order_type: orderType, pay_via: via, epay: epay, epay_ref: ref, refund_of: refundOf, reason: reason, credit_to: creditTo,
           change: creditTo ? 0 : Math.round((cash + epay - total) * 100) / 100,  // for a refund: the cash given back
           items: lines.map(l => ({name: l.name, qty: l.qty, price: l.price}))};
 }
@@ -544,6 +552,10 @@ function report_(q) {
     summary: {n: sales.filter(x => !x.refund_of).length, total: r2_(sales.reduce((s, x) => s + x.total, 0)),  // total is after refunds
               refunds: {n: sales.filter(x => x.refund_of).length, amount: r2_(-sales.filter(x => x.refund_of).reduce((s, x) => s + x.total, 0))}},
     by_pay: payments_(sales),
+    by_order: ORDER_TYPES.map(t => {  // cooked items: eaten here or taken home
+      const list = sales.filter(x => !x.refund_of && x.order_type === t);
+      return {type: t, n: list.length, total: r2_(list.reduce((n, x) => n + x.total, 0))};
+    }).filter(g => g.n),
     by_counter: Object.values(sales.reduce((m, x) => {  // which till took the money
       const c = counter_(x.counter), g = m[c] = m[c] || {counter: c, n: 0, total: 0};
       if (!x.refund_of) g.n++; g.total = r2_(g.total + x.total); return m;
@@ -837,7 +849,7 @@ function statusText_(q) {
   const s = liveSellers_().find(x => x.id === Number(q.id));
   if (!s) bad_("Seller not found");
   const st = settings_(), today = today_(), short = n => n.length > 18 ? n.slice(0, 17).trim() + "." : n, day = d => dateText_(d).slice(0, 6);
-  const items = rows_("Products").filter(p => p.seller_id === s.id), limit = s.low_stock === null || s.low_stock === undefined ? 5 : s.low_stock;
+  const items = rows_("Products").filter(p => p.seller_id === s.id && !p.cooked), limit = s.low_stock === null || s.low_stock === undefined ? 5 : s.low_stock;
   const expired = items.filter(p => p.stock > 0 && p.expiry && p.expiry < today);
   const soon = items.filter(p => p.stock > 0 && p.expiry && p.expiry >= today && ((p.notify_on && p.notify_on <= today) || p.expiry <= addDays_(today, 7)));
   const dated = expired.concat(soon), low = items.filter(p => p.stock <= limit && dated.indexOf(p) < 0).sort((a, b) => a.stock - b.stock);
@@ -927,7 +939,7 @@ function checkAlerts_(today) {
   };
   let queued = 0;
   liveSellers_().filter(s => s.email).forEach(s => {
-    const items = products.filter(p => p.seller_id === s.id).sort(byName_), lines = [];
+    const items = products.filter(p => p.seller_id === s.id && !p.cooked).sort(byName_), lines = [];
     items.forEach(p => {
       if (p.expiry && p.stock > 0) {
         const notify = p.notify_on || addDays_(p.expiry, -DEFAULT_NOTIFY_DAYS);
