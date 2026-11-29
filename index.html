@@ -775,7 +775,9 @@ h3{font-size:17px;font-weight:600}
 #labels .lcheck .lstep{margin-bottom:2px}
 #labels .lhowinfo b{display:block;font-weight:600}
 #labels .lhowinfo small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
-#labels .lsize select{flex:1;min-height:44px}
+#labels .lsize select{flex:1;min-height:44px;min-width:0;width:0;text-overflow:ellipsis}  /* shrink to the panel, not to the longest choice */
+#labels .lsize button{flex:none;min-height:44px}
+#labels .lside,#labels .lside .card{min-width:0}
 #labels .lprevcap{font-size:12px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);margin-bottom:-6px}
 #labels .lgo{display:grid;gap:10px}
 #labels .lgo .lstep{margin-bottom:0}
@@ -1614,7 +1616,7 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   if (b.dataset.tab === "sell") $("#scan").focus();
   if (b.dataset.tab === "reports") showReport();
   if (b.dataset.tab === "history") showHistory();
-  if (b.dataset.tab === "labels") loadLabelPrinters();  // a USB label printer may have been plugged in since
+  if (b.dataset.tab === "labels") { renderLabelTotals(); loadLabelPrinters(); }  // preview fits once shown; a USB printer may be new
 });
 const onSell = () => $("#sell").classList.contains("on");
 
@@ -2503,7 +2505,7 @@ function renderLabelTotals() {
   $("#lhowTitle").textContent = roll ? "Printing on the receipt printer" : "Printing on a regular printer";
   $("#lhowText").textContent = roll ? "One label after another on the 58 mm roll, sticker paper or plain." : `${L.row} labels per row on A4 or Letter paper, through the Print window. Print at 100% scale.`;
   const sheet = !usb && !roll && size === "sheet", one = usb || sheet || (!roll && size === "roll");  // label printer: the label size list shows
-  if (one) { $("#lhowTitle").textContent = usb ? "Printing on the USB label printer" : "Printing on the label printer (Print window)"; $("#lhowText").textContent = usb ? "One sticker per label. Pick the size of the labels in the printer." : sheet ? "3 stickers per row on each label. In the Print window choose LABEL-9X00, the same label size, and 100% scale (needs the Mac label driver)."
+  if (one) { $("#lhowTitle").textContent = usb ? "Printing on the USB label printer" : "Printing on the label printer (Print window)"; $("#lhowText").textContent = usb ? (tsplPerRow() > 1 ? "3 stickers per row on each label." : "One sticker per label.") + " Pick the size of the labels in the printer." : sheet ? "3 stickers per row on each label. In the Print window choose LABEL-9X00, the same label size, and 100% scale (needs the Mac label driver)."
     : "One sticker per label. In the Print window choose LABEL-9X00, the same label size, and 100% scale (needs the Mac label driver)."; }
   $("#lpicRow").hidden = !roll; $("#lpic").checked = store.get("labelPicture", false);
   $("#lsizeRow").hidden = roll || usb; $("#ltsplRow").hidden = !one;
@@ -2511,10 +2513,19 @@ function renderLabelTotals() {
   $("#ltspl").value = tsplSize();
   if (!$("#lsize").options.length) $("#lsize").innerHTML = Object.entries(LABEL_SIZES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join("");
   $("#lsize").value = size;
-  $("#lpreview").innerHTML = !p ? '<span class="muted">No products yet</span>' : roll ? `<div class="paper">${bytesToPaper(labelBytes([p], true))}</div>` : `<div class="labels ${sheet ? "sheet" : one ? "roll" : size}" style="${rollStyle()}">${labelHTML(p, sheet ? rollModule(p.barcode, sheetCell()) : one ? rollModule(p.barcode) : 0)}</div>`;
+  const cell = sheet || (usb && tsplPerRow() > 1);  // several stickers per label: preview one sticker
+  $("#lpreview").innerHTML = !p ? '<span class="muted">No products yet</span>' : roll ? `<div class="paper">${bytesToPaper(labelBytes([p], true))}</div>` : `<div class="labels ${cell ? "sheet" : one ? "roll" : size}" style="${rollStyle()}">${labelHTML(p, cell ? rollModule(p.barcode, sheetCell()) : one ? rollModule(p.barcode) : 0)}</div>`;
+  fitPreview();
   $("#lcount").textContent = !n ? "Set copies for the items you want stickers for." : one ? `${sheet ? `${n} sticker${n === 1 ? "" : "s"}, 3 per row on ` : `${n} label${n === 1 ? "" : "s"}, `}${TSPL_SIZES[tsplSize()]}${S.products.some(p => labelCopies[p.id] > 0 && rollModule(p.barcode, sheet ? sheetCell() : undefined) < 2 * PRINTER_DOT)
       ? ". Some barcodes are too long for this label size and may not scan: choose a wider label." : ""}` : roll ? `${n} label${n === 1 ? "" : "s"} on the roll, about ${Math.ceil(n * (store.get("labelPicture", false) ? 2.5 : .3))} sec to send`
     : `${n} sticker${n === 1 ? "" : "s"} on ${Math.ceil(n / L.page)} page${Math.ceil(n / L.page) === 1 ? "" : "s"} (about ${L.page} per page)`;
+}
+// A big label (e.g. 100 x 150 mm) is drawn smaller so it fits the side panel (at most 240 px tall)
+function fitPreview() {
+  const l = $("#lpreview .labels"); if (!l) return;
+  l.style.zoom = "";
+  const f = Math.min(1, ($("#lpreview").clientWidth - 8) / l.offsetWidth, 240 / l.offsetHeight);  // page hidden: sizes are 0, f stays 1
+  if (f < 1) l.style.zoom = f;
 }
 $("#lfilter").oninput = renderLabels;
 $("#llist").oninput = e => { labelCopies[e.target.dataset.id] = Math.max(0, Math.floor(+e.target.value) || 0); renderLabelTotals(); };
@@ -2569,6 +2580,7 @@ $("#ltest").onclick = () => { const p = S.products.find(p => labelCopies[p.id] >
 const TSPL_SIZES = {"40x30": "40 × 30 mm", "50x30": "50 × 30 mm", "40x20": "40 × 20 mm", "30x20": "30 × 20 mm", "60x40": "60 × 40 mm", "100x150": "100 × 150 mm",
   "100x150x3": "100 × 150 mm, 3 per row"};
 const tsplSize = () => { const k = store.get("tsplSize", "40x30"); return k in TSPL_SIZES ? k : "40x30"; };
+const tsplPerRow = () => +(tsplSize().split("x")[2] || 1);  // "100x150x3": 3 stickers per row
 // The USB label printer chosen on the Labels page, if this app can reach it ("" = use the receipt printer setting)
 const usbLabelPrinter = () => window.nativePrinter?.printLabel ? store.get("labelPrinter", "") : "";
 
