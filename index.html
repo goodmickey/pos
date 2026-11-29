@@ -2122,6 +2122,12 @@ if (!window.nativePrinter && window.Capacitor && Capacitor.isNativePlatform && C
   const bt = Capacitor.Plugins.BtPrinter;
   window.nativePrinter = {list: async () => (await bt.list()).printers,
     print: (id, bytes) => bt.print({id, data: b64(bytes)})};
+  // A USB label printer plugged into the tablet (UsbPrinter plugin, Android app 1.10+): Labels page → Label printer
+  if (Capacitor.isPluginAvailable?.("UsbPrinter")) {
+    const usb = Capacitor.Plugins.UsbPrinter;
+    nativePrinter.labelPrinters = async () => (await usb.list()).printers;
+    nativePrinter.printLabel = (id, bytes) => usb.print({id, data: b64(bytes)});
+  }
 }
 // The installed app prints directly by default; a choice of a printing method no longer offered falls back to that default
 const printerMethod = () => { const m = store.get("printer", ""); return m === "browser" || m in PRINTERS ? m : window.nativePrinter ? "app" : "browser"; };
@@ -2555,30 +2561,43 @@ const printLabels = run(async list => {
 $("#lprint").onclick = () => printLabels(S.products.flatMap(p => Array(labelCopies[p.id] || 0).fill(p)));
 $("#ltest").onclick = () => { const p = S.products.find(p => labelCopies[p.id] > 0) || shownLabels()[0]; printLabels(p ? [p] : []); };
 
-// ---------- USB label printers that speak TSPL (e.g. "LABEL-9X00", Xprinter, TSC): the Mac app only ----------
-// One sticker per label. The printer draws the text and barcode itself, so a label is a few hundred bytes.
+// ---------- USB label printers that speak TSPL (e.g. "LABEL-9X00", Xprinter, TSC): Mac app and Android app ----------
+// One sticker per label, or a sheet of 3 per row ("100x150x3"). The printer draws the text and barcode itself,
+// so the bars are exact and a label is a few hundred bytes.
 // These printers are 203 dpi: 8 dots per mm.
-const TSPL_SIZES = {"40x30": "40 × 30 mm", "50x30": "50 × 30 mm", "40x20": "40 × 20 mm", "30x20": "30 × 20 mm", "60x40": "60 × 40 mm", "100x150": "100 × 150 mm"};
+const TSPL_SIZES = {"40x30": "40 × 30 mm", "50x30": "50 × 30 mm", "40x20": "40 × 20 mm", "30x20": "30 × 20 mm", "60x40": "60 × 40 mm", "100x150": "100 × 150 mm",
+  "100x150x3": "100 × 150 mm, 3 per row"};
 const tsplSize = () => { const k = store.get("tsplSize", "40x30"); return k in TSPL_SIZES ? k : "40x30"; };
 // The USB label printer chosen on the Labels page, if this app can reach it ("" = use the receipt printer setting)
 const usbLabelPrinter = () => window.nativePrinter?.printLabel ? store.get("labelPrinter", "") : "";
 
 function tsplLabels(list, size = tsplSize()) {
-  const [w, h] = size.split("x").map(Number), W = w * 8, H = h * 8;
+  const [w, h, per = 1] = size.split("x").map(Number), W = w * 8, H = h * 8;
   // Plain ASCII only, and no double quote: it ends a TSPL string
-  const clean = v => String(v ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/₱/g, "P").replace(/−/g, "-").replace(/[^\x20-\x7e]/g, "?").replace(/"/g, "'");
-  // Font "2" is 12 dots wide, "3" is 16: centred by hand, cut to fit (ponytail: one line, long names are cut)
-  // Big labels (e.g. 100 x 150 mm): everything m times larger, laid out for 40 x 30 mm (320 x 240 dots)
-  const m = Math.max(1, Math.floor(Math.min(W / 320, H / 240)));
-  const text = (y, font, cw, v) => { cw *= m; v = clean(v).slice(0, Math.floor((W - 16) / cw)); return `TEXT ${Math.max(8, (W - v.length * cw) >> 1)},${y * m},"${font}",0,${m},${m},"${v}"`; };
+  const clean = v => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/₱/g, "P").replace(/−/g, "-").replace(/[^\x20-\x7e]/g, "?").replace(/"/g, "'");
+  // Font "2" is 12 dots wide, "3" is 16: centred by hand in a box x..x+cw, cut to fit (ponytail: one line, long names are cut)
+  const text = (x, bw, y, font, cw, m, v) => { cw *= m; v = clean(v).slice(0, Math.floor((bw - 8) / cw)); return `TEXT ${x + Math.max(4, (bw - v.length * cw) >> 1)},${y},"${font}",0,${m},${m},"${v}"`; };
+  // One sticker in the box x,y (bw dots wide): name, price, barcode with its number under it. Bars: whole dots, at most 2 x m.
+  const sticker = (p, x, y, bw, m, bh) => { const code = clean(p.barcode), mods = code128Modules(code);  // the printer picks the same Code 128 kind
+    const k = Math.max(1, Math.min(2 * m, Math.floor((bw - 8) / mods)));
+    return [text(x, bw, y + 8 * m, "2", 12, m, p.name), text(x, bw, y + 34 * m, "3", 16, m, peso(p.price)),
+      `BARCODE ${x + Math.max(0, (bw - mods * k) >> 1)},${y + 66 * m},"128",${bh},1,0,${k},${k},"${code}"`]; };
   const out = [`SIZE ${w} mm,${h} mm`, "GAP 2 mm,0 mm", "DIRECTION 1", "REFERENCE 0,0"];
-  for (let i = 0; i < list.length;) {
-    const p = list[i]; let n = 0;
-    while (list[i] === p) { n++; i++; }  // the same product in a row: one label, printed n times
-    const code = clean(p.barcode), mods = code128Modules(code);  // the printer picks the same Code 128 kind (B, or C for digits)
-    const k = Math.max(1, Math.min(2 * m, Math.floor((W - 16) / mods))), bh = Math.max(30, Math.min(80, H / m - 110)) * m;
-    out.push("CLS", text(8, "2", 12, p.name), text(34, "3", 16, peso(p.price)),
-      `BARCODE ${Math.max(0, (W - mods * k) >> 1)},${66 * m},"128",${bh},1,0,${k},${k},"${code}"`, `PRINT 1,${n}`);
+  if (per > 1) {  // sheet: 3 mm edge, stickers 25 mm tall (200 dots), as many rows as fit
+    const bw = Math.floor((W - 48) / per), rows = Math.floor((H - 48) / 200);
+    for (let i = 0; i < list.length; i += per * rows) {
+      out.push("CLS");
+      list.slice(i, i + per * rows).forEach((p, j) => out.push(...sticker(p, 24 + (j % per) * bw, 24 + Math.floor(j / per) * 200, bw, 1, 96)));
+      out.push("PRINT 1,1");
+    }
+  } else {
+    // Big labels (e.g. 100 x 150 mm): everything m times larger, laid out for 40 x 30 mm (320 x 240 dots)
+    const m = Math.max(1, Math.floor(Math.min(W / 320, H / 240))), bh = Math.max(30, Math.min(80, H / m - 110)) * m;
+    for (let i = 0; i < list.length;) {
+      const p = list[i]; let n = 0;
+      while (list[i] === p) { n++; i++; }  // the same product in a row: one label, printed n times
+      out.push("CLS", ...sticker(p, 0, 0, W, m, bh), `PRINT 1,${n}`);
+    }
   }
   return new TextEncoder().encode(out.join("\r\n") + "\r\n");
 }
@@ -2602,7 +2621,7 @@ async function printUsbLabels(list) {
   toast(`${list.length} label${list.length === 1 ? "" : "s"} sent to the label printer`);
 }
 
-// Fill the printer list once the page is up (only the Mac app has one)
+// Fill the printer list once the page is up (the Mac app and the Android app have one)
 async function loadLabelPrinters() {
   if (!window.nativePrinter?.labelPrinters) return;
   const list = await nativePrinter.labelPrinters().catch(() => []), saved = store.get("labelPrinter", "");
