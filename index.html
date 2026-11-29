@@ -901,6 +901,7 @@ h3{font-size:17px;font-weight:600}
 /* label printer through the Print window (Mac driver in mac-label-driver/): one label per page, --lw x --lh */
 .labels.roll{display:block}
 .labels.roll .label{width:var(--lw);height:var(--lh);box-sizing:border-box;border:0;padding:1mm 2mm;font-size:min(calc(var(--lh) * .09),calc(var(--lw) * .07));line-height:1.15;overflow:hidden;break-after:page;display:flex;flex-direction:column;justify-content:center}
+.labels.roll .label:last-child{break-after:auto}  /* no blank label fed after the last one */
 .labels.roll .label b{font-size:1.4em}.labels.roll svg{height:calc(var(--lh) * .4)}
 .receipt{width:58mm;font:11px/1.35 ui-monospace,monospace}
 .receipt td{border:0;padding:0}
@@ -1629,15 +1630,31 @@ const C128 = ("212222 222122 222221 121223 121322 131222 122213 122312 132212 22
   "141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 " +
   "124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 " +
   "311141 411131 211412 211214 211232 2331112").split(" ");
-function barcodeSVG(text) {
-  const codes = [104, ...[...text].map(c => c.charCodeAt(0) - 32)];
+// Bar and space widths (in modules) of a whole Code 128 barcode, check and stop included.
+// All digits (e.g. 20000006): Code C, two digits per symbol, about half as wide; an odd count (e.g. 13 digits)
+// switches to Code B (100) for the last digit. Anything else: Code B.
+function code128Widths(text) {
+  const B = s => [...s].map(c => c.charCodeAt(0) - 32), pairs = s => (s.match(/\d\d/g) || []).map(Number);
+  const codes = !/^\d{2,}$/.test(text) ? [104, ...B(text)]
+    : text.length % 2 ? [105, ...pairs(text.slice(0, -1)), 100, ...B(text.slice(-1))] : [105, ...pairs(text)];
   const check = codes.reduce((s, c, i) => s + c * (i || 1), 0) % 103;
+  return [...codes, check, 106].map(c => C128[c]).join("");
+}
+const code128Modules = text => [...code128Widths(text)].reduce((n, w) => n + +w, 0);
+// mm: width of one module in mm. Given (label printer), every bar is a whole number of printer dots, so all print alike.
+// One dot of a 203 dpi label printer, in mm (0.12512, not 0.125: the difference adds up across a barcode)
+const PRINTER_DOT = 25.4 / 203;
+// The Mac turns each bar into printer dots about 1 dot too thick (measured), which makes thin gaps vanish:
+// on the label printer every bar is drawn that much thinner, so bars and gaps come out exact.
+function barcodeSVG(text, mm) {
   let x = 10, bars = "";
-  [...[...codes, check, 106].map(c => C128[c]).join("")].forEach((w, i) => {
-    if (i % 2 === 0) bars += `<rect x="${x}" width="${w}" height="40"/>`;
+  const gain = mm > PRINTER_DOT ? PRINTER_DOT / mm : 0;  // one printer dot, in modules (bars of 1 dot are left alone)
+  [...code128Widths(text)].forEach((w, i) => {
+    if (i % 2 === 0) bars += `<rect x="${x}" width="${w - gain}" height="40"/>`;
     x += +w;
   });
-  return `<svg viewBox="0 0 ${x + 10} 40" preserveAspectRatio="none" shape-rendering="crispEdges">${bars}</svg>`;
+  // crispEdges snaps bars to screen pixels, which don't line up with a label printer's dots: off for the label printer
+  return `<svg viewBox="0 0 ${x + 10} 40" preserveAspectRatio="none"${mm ? ` style="width:${(x + 10) * mm}mm;margin:0 auto"` : ` shape-rendering="crispEdges"`}>${bars}</svg>`;
 }
 
 // ---------- selling ----------
@@ -2454,7 +2471,7 @@ $("#delYes").onclick = run(async () => {
 // ---------- labels ----------
 let labelCopies = {};  // product id -> number of stickers to print
 const shownLabels = () => { const f = $("#lfilter").value.toLowerCase(); return S.products.filter(p => !f || p.name.toLowerCase().includes(f) || (p.barcode + "," + (p.codes || "")).toLowerCase().includes(f)); };
-const labelHTML = p => `<div class="label">${esc(p.name)}<b>${peso(p.price)}</b>${barcodeSVG(p.barcode)}${esc(p.barcode)}</div>`;
+const labelHTML = (p, mm) => `<div class="label">${esc(p.name)}<b>${peso(p.price)}</b>${barcodeSVG(p.barcode, mm)}${esc(p.barcode)}</div>`;
 function renderLabels() {
   if (document.activeElement?.closest?.("#llist")) return renderLabelTotals();  // don't redraw under a number being typed
   $("#llist").innerHTML = shownLabels().map(p => `<tr><td><div class="thumbcell">${thumb(p)}<div><b>${esc(p.name)}</b><small>${esc(p.barcode)}</small></div></div></td>
@@ -2485,8 +2502,9 @@ function renderLabelTotals() {
   $("#ltspl").value = tsplSize();
   if (!$("#lsize").options.length) $("#lsize").innerHTML = Object.entries(LABEL_SIZES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join("");
   $("#lsize").value = size;
-  $("#lpreview").innerHTML = !p ? '<span class="muted">No products yet</span>' : roll ? `<div class="paper">${bytesToPaper(labelBytes([p], true))}</div>` : `<div class="labels ${one ? "roll" : size}" style="${rollStyle()}">${labelHTML(p)}</div>`;
-  $("#lcount").textContent = !n ? "Set copies for the items you want stickers for." : one ? `${n} label${n === 1 ? "" : "s"}, ${TSPL_SIZES[tsplSize()]}` : roll ? `${n} label${n === 1 ? "" : "s"} on the roll, about ${Math.ceil(n * (store.get("labelPicture", false) ? 2.5 : .3))} sec to send`
+  $("#lpreview").innerHTML = !p ? '<span class="muted">No products yet</span>' : roll ? `<div class="paper">${bytesToPaper(labelBytes([p], true))}</div>` : `<div class="labels ${one ? "roll" : size}" style="${rollStyle()}">${labelHTML(p, one ? rollModule(p.barcode) : 0)}</div>`;
+  $("#lcount").textContent = !n ? "Set copies for the items you want stickers for." : one ? `${n} label${n === 1 ? "" : "s"}, ${TSPL_SIZES[tsplSize()]}${S.products.some(p => labelCopies[p.id] > 0 && rollModule(p.barcode) < 2 * PRINTER_DOT)
+      ? ". Some barcodes are too long for this label size and may not scan: choose a wider label." : ""}` : roll ? `${n} label${n === 1 ? "" : "s"} on the roll, about ${Math.ceil(n * (store.get("labelPicture", false) ? 2.5 : .3))} sec to send`
     : `${n} sticker${n === 1 ? "" : "s"} on ${Math.ceil(n / L.page)} page${Math.ceil(n / L.page) === 1 ? "" : "s"} (about ${L.page} per page)`;
 }
 $("#lfilter").oninput = renderLabels;
@@ -2505,8 +2523,7 @@ const LABEL_SIZES = {small: {name: "Small, 5 per row", row: 5, page: 50}, tiny: 
   roll: {name: "Label printer, 1 per label", row: 1, page: 1}};
 const labelSize = () => { const k = store.get("labelSize", "small"); return k in LABEL_SIZES ? k : "small"; };
 function barcodeBits(text) {
-  const codes = [104, ...[...text].map(c => c.charCodeAt(0) - 32)], check = codes.reduce((s, c, i) => s + c * (i || 1), 0) % 103;
-  const widths = [...codes, check, 106].map(c => C128[c]).join(""), mods = [...widths].reduce((n, w) => n + +w, 0), k = mods * 2 <= 376 ? 2 : 1;
+  const widths = code128Widths(text), mods = code128Modules(text), k = mods * 2 <= 376 ? 2 : 1;
   const w = Math.ceil(mods * k / 8) * 8, h = 60, row = new Uint8Array(w / 8);
   let x = Math.floor((w - mods * k) / 2);
   [...widths].forEach((m, i) => { for (let d = 0; d < m * k; d++, x++) if (i % 2 === 0) row[x >> 3] |= 128 >> (x & 7); });
@@ -2530,7 +2547,7 @@ const printLabels = run(async list => {
   if (!list.length) return toast("Set copies for at least one product", true);
   if (usbLabelPrinter()) return printUsbLabels(list);
   if (printerMethod() === "browser") return printHTML([labelSize() === "roll" ? rollPageHTML(list)  // label printer: page = one label
-    : `<div class="labels ${labelSize()}">${list.map(labelHTML).join("")}</div>`]);
+    : `<div class="labels ${labelSize()}">${list.map(p => labelHTML(p)).join("")}</div>`]);
   await printTickets([labelBytes(list, store.get("labelPicture", false))], `${list.length} label${list.length === 1 ? "" : "s"} sent to the printer`);
 });
 $("#lprint").onclick = () => printLabels(S.products.flatMap(p => Array(labelCopies[p.id] || 0).fill(p)));
@@ -2556,7 +2573,7 @@ function tsplLabels(list, size = tsplSize()) {
   for (let i = 0; i < list.length;) {
     const p = list[i]; let n = 0;
     while (list[i] === p) { n++; i++; }  // the same product in a row: one label, printed n times
-    const code = clean(p.barcode), mods = 11 * (code.length + 3) + 2;  // Code 128: start, characters, check, stop
+    const code = clean(p.barcode), mods = code128Modules(code);  // the printer picks the same Code 128 kind (B, or C for digits)
     const k = Math.max(1, Math.min(2 * m, Math.floor((W - 16) / mods))), bh = Math.max(30, Math.min(80, H / m - 110)) * m;
     out.push("CLS", text(8, "2", 12, p.name), text(34, "3", 16, peso(p.price)),
       `BARCODE ${Math.max(0, (W - mods * k) >> 1)},${66 * m},"128",${bh},1,0,${k},${k},"${code}"`, `PRINT 1,${n}`);
@@ -2566,8 +2583,13 @@ function tsplLabels(list, size = tsplSize()) {
 
 // The same labels through the Print window, for the Mac label driver (mac-label-driver/): each page is one label
 const rollStyle = () => { const [w, h] = tsplSize().split("x"); return `--lw:${w}mm;--lh:${h}mm`; };
+// Bar width: a whole number of the printer's dots, as many as fit (at most 4), so the scanner reads it.
+// Below 2 dots a 203 dpi printer can't print bars evenly: such a code is too long for this label size.
+const rollModule = code => { const w = +tsplSize().split("x")[0] - 4;
+  return Math.max(1, Math.min(4, Math.floor(w / ((code128Modules(code) + 20) * PRINTER_DOT)))) * PRINTER_DOT; };
 const rollPageHTML = list => { const [w, h] = tsplSize().split("x");
-  return `<style>@page{size:${w}mm ${h}mm;margin:0}</style><div class="labels roll" style="${rollStyle()}">${list.map(labelHTML).join("")}</div>`; };
+  // body margin 0: the browser's own 8 px margin would push each label onto a second, blank label
+  return `<style>@page{size:${w}mm ${h}mm;margin:0}@media print{body{margin:0!important;padding:0!important}}</style><div class="labels roll" style="${rollStyle()}">${list.map(p => labelHTML(p, rollModule(p.barcode))).join("")}</div>`; };
 
 async function printUsbLabels(list) {
   await nativePrinter.printLabel(usbLabelPrinter(), Array.from(tsplLabels(list)));
