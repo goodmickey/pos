@@ -307,7 +307,7 @@ button.badge{min-height:0;border-radius:10px;cursor:pointer}button.badge:hover{f
 #lpreview .label{width:180px;border-style:solid}
 .lhow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 16px}.lhow>div{flex:1;min-width:220px}.lhow b{display:block;font-weight:500}.lhow small{color:var(--muted);font-size:13px}
 .lsize{flex-direction:row;align-items:center;gap:8px;white-space:nowrap}.lsize select{width:auto;min-height:36px;padding:4px 8px}
-#lpreview .labels{display:block;margin:0 auto;border-radius:0}#lpreview .labels.large{width:48mm}#lpreview .labels.small{width:36mm}#lpreview .labels.tiny{width:30mm}#lpreview .labels .label{width:auto}
+#lpreview .labels{display:block;margin:0 auto;border-radius:0}#lpreview .labels.large{width:48mm}#lpreview .labels.small{width:36mm}#lpreview .labels.tiny{width:30mm}#lpreview .labels.roll{width:var(--lw);outline:1px dashed #aaa}#lpreview .labels .label{width:auto}
 #lpreview .muted{color:#555}
 #lpreview .paper{width:100%;padding:8px 4px;font-size:9.5px;box-shadow:none}
 .copies{display:inline-flex;align-items:center;gap:2px;border-radius:18px;background:var(--chip)}
@@ -898,6 +898,10 @@ h3{font-size:17px;font-weight:600}
 .labels.small{grid-template-columns:repeat(5,1fr);gap:2mm}.labels.small .label{padding:1mm;font-size:7pt;line-height:1.15}.labels.small .label b{font-size:10pt}.labels.small svg{height:9mm}
 .labels.tiny{grid-template-columns:repeat(6,1fr);gap:1.5mm}.labels.tiny .label{padding:.8mm;font-size:6pt;line-height:1.1}.labels.tiny .label b{font-size:8pt}.labels.tiny svg{height:7mm}
 .labels.small .label,.labels.tiny .label{overflow:hidden}
+/* label printer through the Print window (Mac driver in mac-label-driver/): one label per page, --lw x --lh */
+.labels.roll{display:block}
+.labels.roll .label{width:var(--lw);height:var(--lh);box-sizing:border-box;border:0;padding:1mm 2mm;font-size:8pt;line-height:1.15;overflow:hidden;break-after:page;display:flex;flex-direction:column;justify-content:center}
+.labels.roll .label b{font-size:11pt}.labels.roll svg{height:calc(var(--lh) * .4)}
 .receipt{width:58mm;font:11px/1.35 ui-monospace,monospace}
 .receipt td{border:0;padding:0}
 .report{font:12px/1.4 Arial,sans-serif;color:#000}
@@ -1031,6 +1035,8 @@ h3{font-size:17px;font-weight:600}
       <div class="card lcheck">
         <div class="lstep"><span class="lnum">2</span><div><h3>Check printer and size</h3></div><button class="sm" id="lsetup">Printer settings</button></div>
         <div class="lhowinfo"><b id="lhowTitle"></b><small id="lhowText"></small></div>
+        <label class="lsize" id="lusbRow" hidden>Label printer<select id="lusb"></select></label>
+        <label class="lsize" id="ltsplRow" hidden>Label size<select id="ltspl"></select></label>
         <label class="lsize" id="lsizeRow">Label size<select id="lsize"></select></label>
         <label class="check" id="lpicRow"><input type="checkbox" id="lpic"><span>Print barcode as a picture <span class="muted">(if no barcode comes out)</span></span></label>
         <div class="lprevcap">Sticker preview</div>
@@ -2462,7 +2468,7 @@ function renderLabelTotals() {
   const n = S.products.reduce((a, p) => a + (labelCopies[p.id] || 0), 0);  // deleted products never print
   $("#lprint").textContent = n ? `Print ${n} label${n === 1 ? "" : "s"}` : "Print labels";
   const p = S.products.find(p => labelCopies[p.id] > 0) || shownLabels()[0];
-  const roll = printerMethod() !== "browser";
+  const usb = !!usbLabelPrinter(), roll = !usb && printerMethod() !== "browser";
   const size = labelSize(), L = LABEL_SIZES[size];
   const picked = S.products.filter(p => labelCopies[p.id] > 0).length;  // on-screen total, picked count and row highlight
   $("#ltotal").textContent = n; $("#ltotalUnit").textContent = `${roll ? "label" : "sticker"}${n === 1 ? "" : "s"}`;
@@ -2470,12 +2476,17 @@ function renderLabelTotals() {
   $("#llist").querySelectorAll("input[data-id]").forEach(i => i.closest("tr").classList.toggle("lon", labelCopies[i.dataset.id] > 0));
   $("#lhowTitle").textContent = roll ? "Printing on the receipt printer" : "Printing on a regular printer";
   $("#lhowText").textContent = roll ? "One label after another on the 58 mm roll, sticker paper or plain." : `${L.row} labels per row on A4 or Letter paper, through the Print window. Print at 100% scale.`;
+  const one = usb || (!roll && size === "roll");  // one label per page: the label size list shows
+  if (one) { $("#lhowTitle").textContent = usb ? "Printing on the USB label printer" : "Printing on the label printer (Print window)"; $("#lhowText").textContent = usb ? "One sticker per label. Pick the size of the labels in the printer."
+    : "One sticker per label. In the Print window choose LABEL-9X00, the same label size, and 100% scale (needs the Mac label driver)."; }
   $("#lpicRow").hidden = !roll; $("#lpic").checked = store.get("labelPicture", false);
-  $("#lsizeRow").hidden = roll;
+  $("#lsizeRow").hidden = roll || usb; $("#ltsplRow").hidden = !one;
+  if (!$("#ltspl").options.length) $("#ltspl").innerHTML = Object.entries(TSPL_SIZES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+  $("#ltspl").value = tsplSize();
   if (!$("#lsize").options.length) $("#lsize").innerHTML = Object.entries(LABEL_SIZES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join("");
   $("#lsize").value = size;
-  $("#lpreview").innerHTML = !p ? '<span class="muted">No products yet</span>' : roll ? `<div class="paper">${bytesToPaper(labelBytes([p], true))}</div>` : `<div class="labels ${size}">${labelHTML(p)}</div>`;
-  $("#lcount").textContent = !n ? "Set copies for the items you want stickers for." : roll ? `${n} label${n === 1 ? "" : "s"} on the roll, about ${Math.ceil(n * (store.get("labelPicture", false) ? 2.5 : .3))} sec to send`
+  $("#lpreview").innerHTML = !p ? '<span class="muted">No products yet</span>' : roll ? `<div class="paper">${bytesToPaper(labelBytes([p], true))}</div>` : `<div class="labels ${one ? "roll" : size}" style="${rollStyle()}">${labelHTML(p)}</div>`;
+  $("#lcount").textContent = !n ? "Set copies for the items you want stickers for." : one ? `${n} label${n === 1 ? "" : "s"}, ${TSPL_SIZES[tsplSize()]}` : roll ? `${n} label${n === 1 ? "" : "s"} on the roll, about ${Math.ceil(n * (store.get("labelPicture", false) ? 2.5 : .3))} sec to send`
     : `${n} sticker${n === 1 ? "" : "s"} on ${Math.ceil(n / L.page)} page${Math.ceil(n / L.page) === 1 ? "" : "s"} (about ${L.page} per page)`;
 }
 $("#lfilter").oninput = renderLabels;
@@ -2490,7 +2501,8 @@ $("#lzero").onclick = () => { labelCopies = {}; renderLabels(); };
 // One label on the 58 mm roll: name, price, barcode, code, with a gap to tear or peel. Picture mode draws the bars
 // here, for a printer that doesn't know the barcode command (slower: a few KB per label over Bluetooth).
 // Regular printer: label sizes. Bars get thinner with the label, so Extra small suits short in-store codes best.
-const LABEL_SIZES = {small: {name: "Small, 5 per row", row: 5, page: 50}, tiny: {name: "Extra small, 6 per row", row: 6, page: 78}, large: {name: "Large, 4 per row", row: 4, page: 28}};
+const LABEL_SIZES = {small: {name: "Small, 5 per row", row: 5, page: 50}, tiny: {name: "Extra small, 6 per row", row: 6, page: 78}, large: {name: "Large, 4 per row", row: 4, page: 28},
+  roll: {name: "Label printer, 1 per label", row: 1, page: 1}};
 const labelSize = () => { const k = store.get("labelSize", "small"); return k in LABEL_SIZES ? k : "small"; };
 function barcodeBits(text) {
   const codes = [104, ...[...text].map(c => c.charCodeAt(0) - 32)], check = codes.reduce((s, c, i) => s + c * (i || 1), 0) % 103;
@@ -2516,12 +2528,64 @@ $("#lpic").onchange = e => { store.set("labelPicture", e.target.checked); render
 $("#lsetup").onclick = () => { document.querySelector('nav [data-tab="settings"]').click(); showSettingsPane("printer"); };
 const printLabels = run(async list => {
   if (!list.length) return toast("Set copies for at least one product", true);
-  if (printerMethod() === "browser") return printHTML([`<div class="labels ${labelSize()}">${list.map(labelHTML).join("")}</div>`]);
+  if (usbLabelPrinter()) return printUsbLabels(list);
+  if (printerMethod() === "browser") return printHTML([labelSize() === "roll" ? rollPageHTML(list)  // label printer: page = one label
+    : `<div class="labels ${labelSize()}">${list.map(labelHTML).join("")}</div>`]);
   await printTickets([labelBytes(list, store.get("labelPicture", false))], `${list.length} label${list.length === 1 ? "" : "s"} sent to the printer`);
 });
 $("#lprint").onclick = () => printLabels(S.products.flatMap(p => Array(labelCopies[p.id] || 0).fill(p)));
 $("#ltest").onclick = () => { const p = S.products.find(p => labelCopies[p.id] > 0) || shownLabels()[0]; printLabels(p ? [p] : []); };
 
+// ---------- USB label printers that speak TSPL (e.g. "LABEL-9X00", Xprinter, TSC): the Mac app only ----------
+// One sticker per label. The printer draws the text and barcode itself, so a label is a few hundred bytes.
+// These printers are 203 dpi: 8 dots per mm.
+const TSPL_SIZES = {"40x30": "40 × 30 mm", "50x30": "50 × 30 mm", "40x20": "40 × 20 mm", "30x20": "30 × 20 mm", "60x40": "60 × 40 mm"};
+const tsplSize = () => { const k = store.get("tsplSize", "40x30"); return k in TSPL_SIZES ? k : "40x30"; };
+// The USB label printer chosen on the Labels page, if this app can reach it ("" = use the receipt printer setting)
+const usbLabelPrinter = () => window.nativePrinter?.printLabel ? store.get("labelPrinter", "") : "";
+
+function tsplLabels(list, size = tsplSize()) {
+  const [w, h] = size.split("x").map(Number), W = w * 8, H = h * 8;
+  // Plain ASCII only, and no double quote: it ends a TSPL string
+  const clean = v => String(v ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/₱/g, "P").replace(/−/g, "-").replace(/[^\x20-\x7e]/g, "?").replace(/"/g, "'");
+  // Font "2" is 12 dots wide, "3" is 16: centred by hand, cut to fit (ponytail: one line, long names are cut)
+  const text = (y, font, cw, v) => { v = clean(v).slice(0, Math.floor((W - 16) / cw)); return `TEXT ${Math.max(8, (W - v.length * cw) >> 1)},${y},"${font}",0,1,1,"${v}"`; };
+  const out = [`SIZE ${w} mm,${h} mm`, "GAP 2 mm,0 mm", "DIRECTION 1", "REFERENCE 0,0"];
+  for (let i = 0; i < list.length;) {
+    const p = list[i]; let n = 0;
+    while (list[i] === p) { n++; i++; }  // the same product in a row: one label, printed n times
+    const code = clean(p.barcode), mods = 11 * (code.length + 3) + 2;  // Code 128: start, characters, check, stop
+    const k = mods * 2 <= W - 16 ? 2 : 1, bh = Math.max(30, Math.min(80, H - 110));
+    out.push("CLS", text(8, "2", 12, p.name), text(34, "3", 16, peso(p.price)),
+      `BARCODE ${Math.max(0, (W - mods * k) >> 1)},66,"128",${bh},1,0,${k},${k},"${code}"`, `PRINT 1,${n}`);
+  }
+  return new TextEncoder().encode(out.join("\r\n") + "\r\n");
+}
+
+// The same labels through the Print window, for the Mac label driver (mac-label-driver/): each page is one label
+const rollStyle = () => { const [w, h] = tsplSize().split("x"); return `--lw:${w}mm;--lh:${h}mm`; };
+const rollPageHTML = list => { const [w, h] = tsplSize().split("x");
+  return `<style>@page{size:${w}mm ${h}mm;margin:0}</style><div class="labels roll" style="${rollStyle()}">${list.map(labelHTML).join("")}</div>`; };
+
+async function printUsbLabels(list) {
+  await nativePrinter.printLabel(usbLabelPrinter(), Array.from(tsplLabels(list)));
+  toast(`${list.length} label${list.length === 1 ? "" : "s"} sent to the label printer`);
+}
+
+// Fill the printer list once the page is up (only the Mac app has one)
+async function loadLabelPrinters() {
+  if (!window.nativePrinter?.labelPrinters) return;
+  const list = await nativePrinter.labelPrinters().catch(() => []), saved = store.get("labelPrinter", "");
+  $("#lusb").innerHTML = `<option value="">Receipt printer or Print window (Settings)</option>`
+    + list.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")
+    + (saved && !list.some(p => p.id === saved) ? `<option value="${esc(saved)}">${esc(saved)} (not found)</option>` : "");
+  $("#lusb").value = saved;
+  $("#lusbRow").hidden = false;
+  renderLabelTotals();
+}
+$("#lusb").onchange = e => { store.set("labelPrinter", e.target.value); renderLabelTotals(); };
+$("#ltspl").onchange = e => { store.set("tsplSize", e.target.value); renderLabelTotals(); };
+loadLabelPrinters();
 // ---------- reports ----------
 let lastReport = null, sellerRep = [];  // what Reports shows now (printing uses the same)
 // Quick periods; the date boxes beside them set any other range
