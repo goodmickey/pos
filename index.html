@@ -900,8 +900,8 @@ h3{font-size:17px;font-weight:600}
 .labels.small .label,.labels.tiny .label{overflow:hidden}
 /* label printer through the Print window (Mac driver in mac-label-driver/): one label per page, --lw x --lh */
 .labels.roll{display:block}
-.labels.roll .label{width:var(--lw);height:var(--lh);box-sizing:border-box;border:0;padding:1mm 2mm;font-size:8pt;line-height:1.15;overflow:hidden;break-after:page;display:flex;flex-direction:column;justify-content:center}
-.labels.roll .label b{font-size:11pt}.labels.roll svg{height:calc(var(--lh) * .4)}
+.labels.roll .label{width:var(--lw);height:var(--lh);box-sizing:border-box;border:0;padding:1mm 2mm;font-size:min(calc(var(--lh) * .09),calc(var(--lw) * .07));line-height:1.15;overflow:hidden;break-after:page;display:flex;flex-direction:column;justify-content:center}
+.labels.roll .label b{font-size:1.4em}.labels.roll svg{height:calc(var(--lh) * .4)}
 .receipt{width:58mm;font:11px/1.35 ui-monospace,monospace}
 .receipt td{border:0;padding:0}
 .report{font:12px/1.4 Arial,sans-serif;color:#000}
@@ -2539,7 +2539,7 @@ $("#ltest").onclick = () => { const p = S.products.find(p => labelCopies[p.id] >
 // ---------- USB label printers that speak TSPL (e.g. "LABEL-9X00", Xprinter, TSC): the Mac app only ----------
 // One sticker per label. The printer draws the text and barcode itself, so a label is a few hundred bytes.
 // These printers are 203 dpi: 8 dots per mm.
-const TSPL_SIZES = {"40x30": "40 × 30 mm", "50x30": "50 × 30 mm", "40x20": "40 × 20 mm", "30x20": "30 × 20 mm", "60x40": "60 × 40 mm"};
+const TSPL_SIZES = {"40x30": "40 × 30 mm", "50x30": "50 × 30 mm", "40x20": "40 × 20 mm", "30x20": "30 × 20 mm", "60x40": "60 × 40 mm", "100x150": "100 × 150 mm"};
 const tsplSize = () => { const k = store.get("tsplSize", "40x30"); return k in TSPL_SIZES ? k : "40x30"; };
 // The USB label printer chosen on the Labels page, if this app can reach it ("" = use the receipt printer setting)
 const usbLabelPrinter = () => window.nativePrinter?.printLabel ? store.get("labelPrinter", "") : "";
@@ -2549,15 +2549,17 @@ function tsplLabels(list, size = tsplSize()) {
   // Plain ASCII only, and no double quote: it ends a TSPL string
   const clean = v => String(v ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/₱/g, "P").replace(/−/g, "-").replace(/[^\x20-\x7e]/g, "?").replace(/"/g, "'");
   // Font "2" is 12 dots wide, "3" is 16: centred by hand, cut to fit (ponytail: one line, long names are cut)
-  const text = (y, font, cw, v) => { v = clean(v).slice(0, Math.floor((W - 16) / cw)); return `TEXT ${Math.max(8, (W - v.length * cw) >> 1)},${y},"${font}",0,1,1,"${v}"`; };
+  // Big labels (e.g. 100 x 150 mm): everything m times larger, laid out for 40 x 30 mm (320 x 240 dots)
+  const m = Math.max(1, Math.floor(Math.min(W / 320, H / 240)));
+  const text = (y, font, cw, v) => { cw *= m; v = clean(v).slice(0, Math.floor((W - 16) / cw)); return `TEXT ${Math.max(8, (W - v.length * cw) >> 1)},${y * m},"${font}",0,${m},${m},"${v}"`; };
   const out = [`SIZE ${w} mm,${h} mm`, "GAP 2 mm,0 mm", "DIRECTION 1", "REFERENCE 0,0"];
   for (let i = 0; i < list.length;) {
     const p = list[i]; let n = 0;
     while (list[i] === p) { n++; i++; }  // the same product in a row: one label, printed n times
     const code = clean(p.barcode), mods = 11 * (code.length + 3) + 2;  // Code 128: start, characters, check, stop
-    const k = mods * 2 <= W - 16 ? 2 : 1, bh = Math.max(30, Math.min(80, H - 110));
+    const k = Math.max(1, Math.min(2 * m, Math.floor((W - 16) / mods))), bh = Math.max(30, Math.min(80, H / m - 110)) * m;
     out.push("CLS", text(8, "2", 12, p.name), text(34, "3", 16, peso(p.price)),
-      `BARCODE ${Math.max(0, (W - mods * k) >> 1)},66,"128",${bh},1,0,${k},${k},"${code}"`, `PRINT 1,${n}`);
+      `BARCODE ${Math.max(0, (W - mods * k) >> 1)},${66 * m},"128",${bh},1,0,${k},${k},"${code}"`, `PRINT 1,${n}`);
   }
   return new TextEncoder().encode(out.join("\r\n") + "\r\n");
 }
