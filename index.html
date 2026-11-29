@@ -1038,7 +1038,7 @@ h3{font-size:17px;font-weight:600}
       <div class="card lcheck">
         <div class="lstep"><span class="lnum">2</span><div><h3>Check printer and size</h3></div><button class="sm" id="lsetup">Printer settings</button></div>
         <div class="lhowinfo"><b id="lhowTitle"></b><small id="lhowText"></small></div>
-        <label class="lsize" id="lusbRow" hidden>Label printer<select id="lusb"></select></label>
+        <label class="lsize" id="lusbRow" hidden>Label printer<select id="lusb"></select><button type="button" class="sm" id="lusbFind">Find</button></label>
         <label class="lsize" id="ltsplRow" hidden>Label size<select id="ltspl"></select></label>
         <label class="lsize" id="lsizeRow">Label size<select id="lsize"></select></label>
         <label class="check" id="lpicRow"><input type="checkbox" id="lpic"><span>Print barcode as a picture <span class="muted">(if no barcode comes out)</span></span></label>
@@ -1614,6 +1614,7 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   if (b.dataset.tab === "sell") $("#scan").focus();
   if (b.dataset.tab === "reports") showReport();
   if (b.dataset.tab === "history") showHistory();
+  if (b.dataset.tab === "labels") loadLabelPrinters();  // a USB label printer may have been plugged in since
 });
 const onSell = () => $("#sell").classList.contains("on");
 
@@ -2623,7 +2624,7 @@ async function printUsbLabels(list) {
 
 // Fill the printer list once the page is up (the Mac app and the Android app have one)
 async function loadLabelPrinters() {
-  if (!window.nativePrinter?.labelPrinters) return;
+  if (!window.nativePrinter?.labelPrinters) return 0;
   const list = await nativePrinter.labelPrinters().catch(() => []), saved = store.get("labelPrinter", "");
   $("#lusb").innerHTML = `<option value="">Receipt printer or Print window (Settings)</option>`
     + list.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")
@@ -2631,8 +2632,11 @@ async function loadLabelPrinters() {
   $("#lusb").value = saved;
   $("#lusbRow").hidden = false;
   renderLabelTotals();
+  return list.length;
 }
 $("#lusb").onchange = e => { store.set("labelPrinter", e.target.value); renderLabelTotals(); };
+$("#lusbFind").onclick = run(async e => { e.preventDefault(); const n = await loadLabelPrinters();
+  toast(n ? `Found ${n} label printer${n === 1 ? "" : "s"}` : "No USB label printer found. Check the cable, that the printer is on, and that OTG is on in the tablet settings.", !n, 6000); });
 $("#ltspl").onchange = e => { store.set("tsplSize", e.target.value); renderLabelTotals(); };
 loadLabelPrinters();
 // ---------- reports ----------
