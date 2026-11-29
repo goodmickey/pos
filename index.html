@@ -307,7 +307,7 @@ button.badge{min-height:0;border-radius:10px;cursor:pointer}button.badge:hover{f
 #lpreview .label{width:180px;border-style:solid}
 .lhow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 16px}.lhow>div{flex:1;min-width:220px}.lhow b{display:block;font-weight:500}.lhow small{color:var(--muted);font-size:13px}
 .lsize{flex-direction:row;align-items:center;gap:8px;white-space:nowrap}.lsize select{width:auto;min-height:36px;padding:4px 8px}
-#lpreview .labels{display:block;margin:0 auto;border-radius:0}#lpreview .labels.large{width:48mm}#lpreview .labels.small{width:36mm}#lpreview .labels.tiny{width:30mm}#lpreview .labels.roll{width:var(--lw);outline:1px dashed #aaa}#lpreview .labels .label{width:auto}
+#lpreview .labels{display:block;margin:0 auto;border-radius:0}#lpreview .labels.large{width:48mm}#lpreview .labels.small{width:36mm}#lpreview .labels.tiny{width:30mm}#lpreview .labels.roll{width:var(--lw);outline:1px dashed #aaa}#lpreview .labels.sheet{width:30mm;outline:1px dashed #aaa}#lpreview .labels .label{width:auto}
 #lpreview .muted{color:#555}
 #lpreview .paper{width:100%;padding:8px 4px;font-size:9.5px;box-shadow:none}
 .copies{display:inline-flex;align-items:center;gap:2px;border-radius:18px;background:var(--chip)}
@@ -902,6 +902,8 @@ h3{font-size:17px;font-weight:600}
 .labels.roll{display:block}
 .labels.roll .label{width:var(--lw);height:var(--lh);box-sizing:border-box;border:0;padding:1mm 2mm;font-size:min(calc(var(--lh) * .09),calc(var(--lw) * .07));line-height:1.15;overflow:hidden;break-after:page;display:flex;flex-direction:column;justify-content:center}
 .labels.roll .label:last-child{break-after:auto}  /* no blank label fed after the last one */
+.labels.sheet{grid-template-columns:repeat(3,1fr);gap:2mm}
+.labels.sheet .label{border:0;padding:1mm;font-size:8pt;line-height:1.15}.labels.sheet .label b{font-size:11pt}.labels.sheet svg{height:12mm}
 .labels.roll .label b{font-size:1.4em}.labels.roll svg{height:calc(var(--lh) * .4)}
 .receipt{width:58mm;font:11px/1.35 ui-monospace,monospace}
 .receipt td{border:0;padding:0}
@@ -2493,8 +2495,8 @@ function renderLabelTotals() {
   $("#llist").querySelectorAll("input[data-id]").forEach(i => i.closest("tr").classList.toggle("lon", labelCopies[i.dataset.id] > 0));
   $("#lhowTitle").textContent = roll ? "Printing on the receipt printer" : "Printing on a regular printer";
   $("#lhowText").textContent = roll ? "One label after another on the 58 mm roll, sticker paper or plain." : `${L.row} labels per row on A4 or Letter paper, through the Print window. Print at 100% scale.`;
-  const one = usb || (!roll && size === "roll");  // one label per page: the label size list shows
-  if (one) { $("#lhowTitle").textContent = usb ? "Printing on the USB label printer" : "Printing on the label printer (Print window)"; $("#lhowText").textContent = usb ? "One sticker per label. Pick the size of the labels in the printer."
+  const sheet = !usb && !roll && size === "sheet", one = usb || sheet || (!roll && size === "roll");  // label printer: the label size list shows
+  if (one) { $("#lhowTitle").textContent = usb ? "Printing on the USB label printer" : "Printing on the label printer (Print window)"; $("#lhowText").textContent = usb ? "One sticker per label. Pick the size of the labels in the printer." : sheet ? "3 stickers per row on each label. In the Print window choose LABEL-9X00, the same label size, and 100% scale (needs the Mac label driver)."
     : "One sticker per label. In the Print window choose LABEL-9X00, the same label size, and 100% scale (needs the Mac label driver)."; }
   $("#lpicRow").hidden = !roll; $("#lpic").checked = store.get("labelPicture", false);
   $("#lsizeRow").hidden = roll || usb; $("#ltsplRow").hidden = !one;
@@ -2502,8 +2504,8 @@ function renderLabelTotals() {
   $("#ltspl").value = tsplSize();
   if (!$("#lsize").options.length) $("#lsize").innerHTML = Object.entries(LABEL_SIZES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join("");
   $("#lsize").value = size;
-  $("#lpreview").innerHTML = !p ? '<span class="muted">No products yet</span>' : roll ? `<div class="paper">${bytesToPaper(labelBytes([p], true))}</div>` : `<div class="labels ${one ? "roll" : size}" style="${rollStyle()}">${labelHTML(p, one ? rollModule(p.barcode) : 0)}</div>`;
-  $("#lcount").textContent = !n ? "Set copies for the items you want stickers for." : one ? `${n} label${n === 1 ? "" : "s"}, ${TSPL_SIZES[tsplSize()]}${S.products.some(p => labelCopies[p.id] > 0 && rollModule(p.barcode) < 2 * PRINTER_DOT)
+  $("#lpreview").innerHTML = !p ? '<span class="muted">No products yet</span>' : roll ? `<div class="paper">${bytesToPaper(labelBytes([p], true))}</div>` : `<div class="labels ${sheet ? "sheet" : one ? "roll" : size}" style="${rollStyle()}">${labelHTML(p, sheet ? rollModule(p.barcode, sheetCell()) : one ? rollModule(p.barcode) : 0)}</div>`;
+  $("#lcount").textContent = !n ? "Set copies for the items you want stickers for." : one ? `${sheet ? `${n} sticker${n === 1 ? "" : "s"}, 3 per row on ` : `${n} label${n === 1 ? "" : "s"}, `}${TSPL_SIZES[tsplSize()]}${S.products.some(p => labelCopies[p.id] > 0 && rollModule(p.barcode, sheet ? sheetCell() : undefined) < 2 * PRINTER_DOT)
       ? ". Some barcodes are too long for this label size and may not scan: choose a wider label." : ""}` : roll ? `${n} label${n === 1 ? "" : "s"} on the roll, about ${Math.ceil(n * (store.get("labelPicture", false) ? 2.5 : .3))} sec to send`
     : `${n} sticker${n === 1 ? "" : "s"} on ${Math.ceil(n / L.page)} page${Math.ceil(n / L.page) === 1 ? "" : "s"} (about ${L.page} per page)`;
 }
@@ -2520,7 +2522,7 @@ $("#lzero").onclick = () => { labelCopies = {}; renderLabels(); };
 // here, for a printer that doesn't know the barcode command (slower: a few KB per label over Bluetooth).
 // Regular printer: label sizes. Bars get thinner with the label, so Extra small suits short in-store codes best.
 const LABEL_SIZES = {small: {name: "Small, 5 per row", row: 5, page: 50}, tiny: {name: "Extra small, 6 per row", row: 6, page: 78}, large: {name: "Large, 4 per row", row: 4, page: 28},
-  roll: {name: "Label printer, 1 per label", row: 1, page: 1}};
+  roll: {name: "Label printer, 1 per label", row: 1, page: 1}, sheet: {name: "Label printer, 3 per row", row: 3, page: 15}};
 const labelSize = () => { const k = store.get("labelSize", "small"); return k in LABEL_SIZES ? k : "small"; };
 function barcodeBits(text) {
   const widths = code128Widths(text), mods = code128Modules(text), k = mods * 2 <= 376 ? 2 : 1;
@@ -2546,7 +2548,7 @@ $("#lsetup").onclick = () => { document.querySelector('nav [data-tab="settings"]
 const printLabels = run(async list => {
   if (!list.length) return toast("Set copies for at least one product", true);
   if (usbLabelPrinter()) return printUsbLabels(list);
-  if (printerMethod() === "browser") return printHTML([labelSize() === "roll" ? rollPageHTML(list)  // label printer: page = one label
+  if (printerMethod() === "browser") return printHTML([labelSize() === "roll" || labelSize() === "sheet" ? rollPageHTML(list, labelSize() === "sheet")  // label printer: page = one label
     : `<div class="labels ${labelSize()}">${list.map(p => labelHTML(p)).join("")}</div>`]);
   await printTickets([labelBytes(list, store.get("labelPicture", false))], `${list.length} label${list.length === 1 ? "" : "s"} sent to the printer`);
 });
@@ -2583,13 +2585,17 @@ function tsplLabels(list, size = tsplSize()) {
 
 // The same labels through the Print window, for the Mac label driver (mac-label-driver/): each page is one label
 const rollStyle = () => { const [w, h] = tsplSize().split("x"); return `--lw:${w}mm;--lh:${h}mm`; };
-// Bar width: a whole number of the printer's dots, as many as fit (at most 4), so the scanner reads it.
-// Below 2 dots a 203 dpi printer can't print bars evenly: such a code is too long for this label size.
-const rollModule = code => { const w = +tsplSize().split("x")[0] - 4;
-  return Math.max(1, Math.min(4, Math.floor(w / ((code128Modules(code) + 20) * PRINTER_DOT)))) * PRINTER_DOT; };
-const rollPageHTML = list => { const [w, h] = tsplSize().split("x");
-  // body margin 0: the browser's own 8 px margin would push each label onto a second, blank label
-  return `<style>@page{size:${w}mm ${h}mm;margin:0}@media print{body{margin:0!important;padding:0!important}}</style><div class="labels roll" style="${rollStyle()}">${list.map(p => labelHTML(p, rollModule(p.barcode))).join("")}</div>`; };
+// Bar width: a whole number of the printer's dots, as many as fit in width mm (at most 4), so the scanner reads it.
+// Below 2 dots a 203 dpi printer can't print bars evenly: such a code is too long for that width.
+const rollModule = (code, width = +tsplSize().split("x")[0] - 4) =>
+  Math.max(1, Math.min(4, Math.floor(width / ((code128Modules(code) + 20) * PRINTER_DOT)))) * PRINTER_DOT;
+// Sheet: several stickers per row on one big label (e.g. 3 on 100 x 150 mm). 3 mm edge, 2 mm gaps, 1 mm padding.
+const SHEET_ROW = 3, sheetCell = () => (+tsplSize().split("x")[0] - 6 - 2 * (SHEET_ROW - 1)) / SHEET_ROW - 2;
+// body margin 0: the browser's own 8 px margin would push each label onto a second, blank label
+const rollPageHTML = (list, sheet) => { const [w, h] = tsplSize().split("x");
+  return `<style>@page{size:${w}mm ${h}mm;margin:${sheet ? 3 : 0}mm}@media print{body{margin:0!important;padding:0!important}}</style>`
+    + (sheet ? `<div class="labels sheet">${list.map(p => labelHTML(p, rollModule(p.barcode, sheetCell()))).join("")}</div>`
+      : `<div class="labels roll" style="${rollStyle()}">${list.map(p => labelHTML(p, rollModule(p.barcode))).join("")}</div>`); };
 
 async function printUsbLabels(list) {
   await nativePrinter.printLabel(usbLabelPrinter(), Array.from(tsplLabels(list)));
