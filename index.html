@@ -2341,14 +2341,16 @@ document.querySelectorAll(".formdlg [data-close]").forEach(b => b.onclick = () =
 let newPhoto;  // undefined = unchanged, "" = remove, else the new photo, saved together with the product
 const showFormPhoto = src => { $("#pphoto").hidden = $("#pphotoDel").hidden = !src; $("#pphoto").src = src || ""; };
 $("#pcamera").hidden = !matchMedia("(pointer:coarse)").matches;  // computers: Upload photo only
+// As sharp as fits: up to 720 px, the best quality that stays under the Google Sheet's cell limit (the Google script
+// refuses photos over 45,000 characters); a busy picture gets a little smaller instead of blurry
 async function shrinkPhoto(file) {
-  const img = await createImageBitmap(file), scale = Math.min(1, 240 / Math.max(img.width, img.height));
-  const c = document.createElement("canvas");
-  c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
-  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-  let q = 0.75, url;
-  do { url = c.toDataURL("image/jpeg", q); q -= 0.15; } while (url.length > 40000 && q > 0.2);
-  return url;
+  const img = await createImageBitmap(file), c = document.createElement("canvas"), LIMIT = 44000;
+  for (let side = Math.min(720, Math.max(img.width, img.height)); ; side = Math.round(side * 0.85)) {
+    const scale = side / Math.max(img.width, img.height);
+    c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+    const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, c.width, c.height);
+    for (const q of [0.85, 0.75, 0.65, 0.55]) { const url = c.toDataURL("image/jpeg", q); if (url.length <= LIMIT || side <= 200) return url; }
+  }
 }
 $("#pform").querySelectorAll("input[type=file]").forEach(i => i.onchange = run(async () => {
   const file = i.files[0]; i.value = "";
