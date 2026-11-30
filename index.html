@@ -222,7 +222,14 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .photofield .pimg{width:72px;height:72px}
 .photofield label.btn{flex-direction:row;font-size:14px;font-weight:500;color:var(--ink);min-height:40px;padding:8px 16px;border-radius:18px;background:var(--chip);cursor:pointer;align-items:center}
 .photofield label.btn:hover{background:var(--chip2)}
-
+/* a photo shown big: tap a photo on the Products page */
+#plist img.pimg,#pphoto{cursor:zoom-in}
+#photoDlg{padding:0;width:min(560px,92vw);overflow:hidden;cursor:zoom-out}
+#photoBig{display:block;width:100%;max-height:min(70vh,560px);object-fit:contain;background:#fff}
+.photocap{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 18px}
+.photocap>div{flex:1;min-width:0}
+.photocap b{display:block;font-size:17px;font-weight:600}
+.photocap small{color:var(--muted)}
 /* settings: section list on the left (YouTube settings), one panel of setting rows on the right */
 .setwrap{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:start}
 .setnav{display:flex;flex-direction:column;gap:2px;position:sticky;top:72px}
@@ -1433,6 +1440,11 @@ h3{font-size:17px;font-weight:600}
   <input id="askInput" autocomplete="off" style="width:100%">
   <div class="row" style="margin-top:12px"><button class="primary" value="ok" style="flex:1">OK</button><button value="" formnovalidate>Cancel</button></div>
 </form></dialog>
+<!-- A product photo, big (tap a photo on the Products page) -->
+<dialog id="photoDlg" aria-label="Product photo">
+  <img id="photoBig" alt="">
+  <div class="photocap"><div><b id="photoName"></b><small id="photoInfo"></small></div><button type="button" class="iconbtn" id="photoX" aria-label="Close">✕</button></div>
+</dialog>
 <!-- Software update: what is new, and install now or later -->
 <dialog id="updDlg">
   <h2 id="updTitle" style="margin:0 0 4px"></h2>
@@ -1571,6 +1583,17 @@ const enterToNext = box => box.addEventListener("keydown", e => {
   const all = [...box.querySelectorAll("input")], next = all[all.indexOf(e.target) + 1];
   next ? next.focus() : e.target.closest("form").querySelector("button.primary, button:not([type=button])")?.focus();
 });
+// Show a product's photo big, with its name and price. Tap anywhere (or ✕, or Esc) to close.
+function showPhoto(p, src = S.photos[p.id]) {
+  if (!src) return;
+  $("#photoBig").src = src;
+  $("#photoBig").alt = p.name;
+  $("#photoName").textContent = p.name;
+  $("#photoInfo").textContent = [peso(p.price), p.category].filter(Boolean).join(" · ");
+  $("#photoDlg").showModal();
+}
+$("#photoDlg").onclick = () => $("#photoDlg").close();
+$("#photoX").onclick = () => $("#photoDlg").close();
 // Send this device's changes to Google, then get everyone else's. Sales carry a uid, so a retry never double-counts.
 // Callers share a running sync (and wait for it) instead of starting a second one.
 const sync = () => sync.p || (sync.p = syncNow().finally(() => sync.p = null));
@@ -2335,6 +2358,8 @@ $("#pform").querySelectorAll("input[type=file]").forEach(i => i.onchange = run(a
 }));
 $("#pphotoDel").onclick = () => { newPhoto = ""; showFormPhoto(""); };
 $("#plist").onclick = e => {
+  const img = e.target.closest("img.pimg");  // tap the photo: see it big (the rest of the row opens the product)
+  if (img) return showPhoto(S.products.find(p => p.id === +img.closest("tr[data-id]").dataset.id));
   const r = e.target.closest("[data-restock]");
   if (r) return openRestock(S.products.find(p => p.id === +r.dataset.restock));
   const m = e.target.closest("[data-remove]");
@@ -2368,7 +2393,8 @@ $("#pdel").onclick = run(async () => {
   const f = $("#pform"); if (!f.id.value || !confirm(`Delete ${f.name.value}?`)) return;
   await api("/api/products/delete", {id: f.id.value}); $("#pDlg").close(); await load();
 });
-
+// The photo in the product form: tap to see it big (also a new photo not saved yet)
+$("#pphoto").onclick = () => { const f = $("#pform"); showPhoto({name: f.name.value || "New product", price: +f.price.value || 0, category: f.category.value}, $("#pphoto").src); };
 // ---------- sellers ----------
 // Rent of one renter: next due date (monthly on the start day, nextDue_ in engine.js), days left, and their answer for it
 function rentInfo(s) {
