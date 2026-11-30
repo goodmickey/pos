@@ -224,8 +224,9 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .photofield label.btn:hover{background:var(--chip2)}
 /* a photo shown big: tap a photo on the Products page */
 #plist img.pimg,#pphoto{cursor:zoom-in}
-#photoDlg{padding:0;width:min(560px,92vw);overflow:hidden;cursor:zoom-out}
-#photoBig{display:block;width:100%;max-height:min(70vh,560px);object-fit:contain;background:#fff}
+/* never wider than the photo itself (stretching a small photo is what makes it blocky) */
+#photoDlg{padding:0;width:fit-content;min-width:min(300px,92vw);max-width:min(600px,92vw);overflow:hidden;cursor:zoom-out}
+#photoBig{display:block;margin:0 auto;max-width:100%;max-height:min(70vh,600px);object-fit:contain;background:#fff}
 .photocap{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 18px}
 .photocap>div{flex:1;min-width:0}
 .photocap b{display:block;font-size:17px;font-weight:600}
