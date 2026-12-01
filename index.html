@@ -2037,7 +2037,8 @@ const DRAWER_PULSE = new Uint8Array([0x1b, 0x70, 0, 25, 250]);
 const openDrawer = () => printTickets([DRAWER_PULSE], "");
 async function printReceipt(sale, copies = 1, kick = false) {
   const labels = copies > 1 ? ["", "STORE COPY"] : [""], parts = labels.map(l => receiptBytes(sale, l));
-  if (await printTickets(kick ? parts.concat([DRAWER_PULSE]) : parts, copies > 1 ? "Receipt and store copy printed" : "Receipt printed")) return;
+  // The drawer signal goes first: the drawer opens as the receipt starts printing (it used to wait for the whole receipt)
+  if (await printTickets(kick ? [DRAWER_PULSE].concat(parts) : parts, copies > 1 ? "Receipt and store copy printed" : "Receipt printed")) return;
   printHTML(labels.map(l => receiptHTML(sale, l)));
 }
 
