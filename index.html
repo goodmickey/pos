@@ -615,7 +615,7 @@ body.navmini nav button{font-size:12px}
 /* owner row vs category row: labelled, owner row quieter, both show they scroll */
 #owners::before,#cats::before{flex:none;align-self:center;width:58px;font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--muted)}
 #owners::before{content:"Owner"}
-#cats::before{content:"Type"}
+#cats::before{content:"Section"}
 #owners button{background:none;box-shadow:inset 0 0 0 1px var(--line2);min-height:36px;padding:6px 12px;font-size:13px}
 #owners button[aria-pressed=true],#owners button[aria-pressed=true]:hover{background:var(--primarysoft);color:var(--onprimarysoft);box-shadow:inset 0 0 0 2px var(--primary)}
 #cats{margin-top:8px}
@@ -1722,18 +1722,19 @@ $("#scan").onkeydown = e => {
 let sellOwner = "";  // "" = all, "store", or a seller id
 function renderOwners() {
   const ids = new Set(S.products.map(p => p.seller_id || "store"));
-  const chips = [["", "All"], ...(ids.has("store") ? [["store", "Store"]] : []),
+  const chips = [["", "All"], ...(ids.has("store") ? [["store", "Store's own"]] : []),
     ...S.sellers.filter(s => ids.has(s.id)).map(s => [String(s.id), s.name])];
   if (!chips.some(([v]) => v === sellOwner)) sellOwner = "";
   $("#owners").hidden = chips.length < 3;  // only worth showing with at least one seller and the store, or two sellers
   $("#owners").innerHTML = chips.map(([v, label]) => `<button data-owner="${v}" aria-pressed="${v === sellOwner}">${v && v !== "store" ? `<i class="dot" style="background:${ownerColor(+v)}"></i>` : ""}${esc(label)}</button>`).join("");
 }
 $("#owners").onclick = e => { const b = e.target.closest("button"); if (b) { sellOwner = b.dataset.owner; renderTiles(); $("#scan").focus(); } };
-// Category chips: All, ★ Favorites, then each category (the choice is kept while selling)
-let sellCat = "";  // "" = all, "\u2605" = favorites, else a category name
+// Section chips under the search (the choice is kept while selling); categories still feed the product form
+// Where it is sold: the restaurant (food cooked here, like bulalo) or the store (everything else)
+let sellCat = "";  // "" = all, "restaurant", "store"
 const cats = () => [...new Set(S.products.map(p => p.category).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 function renderCats() {
-  const chips = [["", "All"], ...(S.products.some(p => p.fav) ? [["\u2605", "\u2605 Favorites"]] : []), ...cats().map(c => [c, c])];
+  const chips = S.products.some(p => p.cooked) ? [["", "All"], ["restaurant", "\u{1F372} Restaurant"], ["store", "\u{1F6D2} Store"]] : [];
   if (!chips.some(([v]) => v === sellCat)) sellCat = "";
   $("#cats").hidden = chips.length < 2;
   $("#cats").innerHTML = chips.map(([v, label]) => `<button data-cat="${esc(v)}" aria-pressed="${v === sellCat}">${esc(label)}</button>`).join("");
@@ -1744,15 +1745,15 @@ function renderTiles() {
   const f = $("#scan").value.trim().toLowerCase();
   const list = S.products.filter(p => (!f || p.name.toLowerCase().includes(f) || p.barcode.includes(f))
     && (!sellOwner || (sellOwner === "store" ? !p.seller_id : String(p.seller_id) === sellOwner))
-    && (!sellCat || (sellCat === "\u2605" ? p.fav : p.category === sellCat)));
+    && (f || !sellCat || (sellCat === "restaurant" ? p.cooked : !p.cooked)));  // typing searches everything
   // Items that can be sold first; out of stock and expired at the bottom (each part keeps its A-Z order)
   const off = p => stockState(p)[1] === "bad";
-  list.sort((a, b) => off(a) - off(b));
+  list.sort((a, b) => off(a) - off(b) || !!b.fav - !!a.fav);  // sellable first; starred items first in each part
   $("#tiles").innerHTML = list.map(p => {
     const s = S.sellers.find(s => s.id === p.seller_id), [note, cls] = stockState(p);
     return `<button class="tile${cls === "bad" ? " off" : ""}" data-id="${p.id}">
       <div class="tname">${thumb(p)}<b>${esc(p.name)}</b></div>
-      <div class="orow"><div class="owner"><i class="dot" style="background:${ownerColor(p.seller_id, true)}"></i>${s ? esc(s.name) + (s.shelf ? " · " + esc(s.shelf) : "") : "Store"}</div>
+      <div class="orow"><div class="owner"><i class="dot" style="background:${ownerColor(p.seller_id, true)}"></i>${s ? esc(s.name) + (s.shelf ? " · " + esc(s.shelf) : "") : p.cooked ? "Restaurant" : "Store"}</div>
       <span class="fav${p.fav ? " on" : ""}" data-fav="${p.id}" role="button" aria-label="${p.fav ? "Remove from" : "Add to"} favorites" title="${p.fav ? "Remove from" : "Add to"} favorites">${p.fav ? "\u2605" : "\u2606"}</span></div>
       <div class="tfoot"><span class="price">${peso(p.price)}</span><small class="stock ${cls}">${note}</small></div></button>`;
   }).join("") || `<p class="muted">${S.products.length ? "No item matches." : "No products yet. Add them in the Products tab."}</p>`;
