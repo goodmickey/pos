@@ -192,7 +192,6 @@ label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;
 .dinetake button{min-height:44px;padding:8px 14px;border-radius:var(--radius);background:var(--chip);color:var(--ink);font-weight:600}
 .dinetake button[aria-pressed=true]{background:var(--primary);color:var(--onprimary)}
 .dinetake.need button{box-shadow:inset 0 0 0 2px var(--bad)}
-#cart .feerow td{color:var(--muted)}
 /* pop-ups */
 dialog{border:0;border-radius:12px;padding:22px;width:min(380px,92vw);background:var(--raised);color:var(--ink);box-shadow:var(--shade)}
 dialog::backdrop{background:rgba(0,0,0,.5)}
@@ -1136,7 +1135,6 @@ h3{font-size:17px;font-weight:600}
           <div class="setrow"><div><b>Address</b><small>On receipts</small></div><div class="ctl"><input name="receipt_address" placeholder="e.g. Poblacion, Urdaneta City"><button type="button" id="addrGps" title="Fill in the address from this device's location">📍 Use this device's location</button></div></div>
           <div class="setrow"><div><b>Phone</b><small>On receipts</small></div><div class="ctl"><input name="receipt_phone" placeholder="e.g. 0917 123 4567"></div></div>
           <div class="setrow"><div><b>Receipt message</b><small>Last line of each receipt</small></div><div class="ctl"><input name="receipt_footer" placeholder="Salamat po! Come again."></div></div>
-          <div class="setrow"><div><b>Take-out charge (₱)</b><small>Added once to a take-out order with restaurant food. Blank = ₱10, 0 = no charge.</small></div><div class="ctl"><input name="takeout_fee" type="number" min="0" step="0.01" inputmode="decimal" placeholder="10"></div></div>
           <p class="setlabel">Seller emails</p>
           <div class="setrow"><div><b>Email sender name</b><small>Who seller emails come from</small></div><div class="ctl"><input name="smtp_from" placeholder="your store name"></div></div>
           <div class="setfoot"><button class="primary">Save changes</button></div>
@@ -1835,7 +1833,6 @@ function renderCart() {
   $("#cart").innerHTML = cart.map((l, i) => `<tr><td><div class="lname">${esc(l.name)}</div><div class="muted">${peso(l.price)} each</div></td>
     <td><div class="stepper"><button data-i="${i}" data-d="-1" aria-label="One less">−</button><span>${l.qty}</span><button data-i="${i}" data-d="1" aria-label="One more">+</button></div></td>
     <td class="num">${peso(l.price * l.qty)}</td></tr>`).join("")
-    + (cart.length && feeLine() ? `<tr class="feerow"><td><div class="lname">Take-out charge</div><div class="muted">per take-out order</div></td><td></td><td class="num">${peso(feeLine().price)}</td></tr>` : "")
     || `<tr><td class="empty"><svg viewBox="0 0 24 24"><path d="M3 5V3h4M17 3h4v2M21 19v2h-4M7 21H3v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Scan a barcode or tap an item to start</td></tr>`;
   const {total, epay, due} = amounts(), cash = parseFloat($("#cash").value);
   const pcs = cart.reduce((n, l) => n + l.qty, 0);
@@ -1880,13 +1877,8 @@ $("#paywith").onclick = e => {
   (payVia === PAY_LATER ? $("#laterName") : payVia ? $("#eref") : $("#cash")).focus();
 };
 // What is left to pay in cash: everything, or what the e-wallet part doesn't cover (blank e-wallet amount = all of it)
-// Take out with restaurant food: one charge per order (the container), set in Settings > Store (blank = P10)
-const takeoutFee = () => { const v = S.settings.takeout_fee; return v === "" || v === undefined || v === null ? 10 : Math.max(0, Number(v) || 0); };
-const feeLine = () => needsOrderType() && orderType === "Take out" && takeoutFee() > 0
-  ? {id: 0, name: "Take-out charge", price: takeoutFee(), qty: 1, seller_id: null, cost: 0} : null;
-const saleLines = () => feeLine() ? cart.concat([feeLine()]) : cart;
 function amounts() {
-  const total = Math.round(saleLines().reduce((s, l) => s + l.price * l.qty, 0) * 100) / 100;
+  const total = Math.round(cart.reduce((s, l) => s + l.price * l.qty, 0) * 100) / 100;
   const typed = parseFloat($("#epay").value), epay = payVia ? (typed > 0 ? Math.round(typed * 100) / 100 : total) : 0;
   if (payVia === PAY_LATER) return {total, epay: 0, due: 0};
   return {total, epay, due: Math.round(Math.max(0, total - epay) * 100) / 100};
@@ -1963,8 +1955,7 @@ const pay = run(async () => {
     if (!myCashier()) return toast("Enter the cashier's name to finish the sale", true);
   }
   const sale = {uid: newUid(), ts: localTime(), cash, cashier: myCashier(), ...(needsOrderType() ? {order_type: orderType} : {}),
-                ...(later ? {credit_to: who} : {}), ...(via ? {pay_via: via, epay, epay_ref: ref} : {}), items: cart.map(({id, qty, price, name}) => { const p = S.products.find(x => x.id === id); return {id, qty, price, name, seller_id: p?.seller_id ?? null, cost: p?.cost ?? null}; })
-                  .concat(feeLine() ? [feeLine()] : [])};
+                ...(later ? {credit_to: who} : {}), ...(via ? {pay_via: via, epay, epay_ref: ref} : {}), items: cart.map(({id, qty, price, name}) => { const p = S.products.find(x => x.id === id); return {id, qty, price, name, seller_id: p?.seller_id ?? null, cost: p?.cost ?? null}; })};
   paying = true;
   try { lastSale = {...await api("/api/sale", sale), id: receiptNo(sale)}; }  // saved on this device at once
   finally { paying = false; }
@@ -3656,7 +3647,7 @@ function renderSettings() {
   const f = $("#setform");
   // Fill the form from the saved settings, but never over what the user is typing (the 15s refresh used to wipe it)
   if (!$("#st-store").offsetParent) setDirty = false;  // typing left unsaved in a closed pane is dropped
-  if (!setDirty) for (const k of ["store_name", "receipt_address", "receipt_phone", "receipt_footer", "smtp_from", "takeout_fee"]) f[k].value = S.settings[k] || "";
+  if (!setDirty) for (const k of ["store_name", "receipt_address", "receipt_phone", "receipt_footer", "smtp_from"]) f[k].value = S.settings[k] || "";
   if (document.activeElement !== $("#rentNotice")) $("#rentNotice").value = S.settings.rent_notice_days || "3";
   renderReceiptPreview(); renderSmsEditor();
   $("#scanBeep").checked = store.get("scanBeep", false); $("#scanNoEnter").checked = store.get("scanNoEnter", false);

@@ -1156,11 +1156,10 @@ function testEmail_() {
 
 // ---------- settings / state ----------
 
-const PUBLIC_SETTINGS = ["store_name", "smtp_from", "receipt_address", "receipt_phone", "receipt_footer", "rent_notice_days", "web_app_url", "receipt_logo", "sms_status", "sms_rent", "sms_payout", "takeout_fee"];  // takeout_fee: P per take-out order (blank = 10); receipt_logo: "width,height,base64" 1-bit picture
+const PUBLIC_SETTINGS = ["store_name", "smtp_from", "receipt_address", "receipt_phone", "receipt_footer", "rent_notice_days", "web_app_url", "receipt_logo", "sms_status", "sms_rent", "sms_payout"];  // receipt_logo: "width,height,base64" 1-bit picture
 
 function saveSettings_(d) {
-  if (String(d.receipt_logo || "").length > 20000) bad_("The logo is too big");
-  if ("takeout_fee" in d && d.takeout_fee !== "" && !(Number(d.takeout_fee) >= 0)) bad_("Take-out charge must be 0 or more");  // a Sheet cell holds 50,000 characters
+  if (String(d.receipt_logo || "").length > 20000) bad_("The logo is too big");  // a Sheet cell holds 50,000 characters
   ["sms_status", "sms_rent", "sms_payout"].forEach(k => {
     if (String(d[k] || "").length > 480) bad_("The message is too long");
     if (SMS_LINK.test(d[k] || "")) bad_("Take out the web link: the phone networks block texts with links");
