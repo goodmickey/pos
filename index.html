@@ -296,6 +296,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .thumbcell{display:flex;gap:12px;align-items:center}.thumbcell .pimg{width:40px;height:40px;font-size:15px}
 .thumbcell b{font-weight:500;display:block}.thumbcell small{color:var(--muted);font-size:12px}
 .badge{display:inline-block;font-size:13px;font-weight:500;padding:3px 8px;border-radius:10px;background:var(--chip);color:var(--muted);white-space:nowrap}
+.badge.newb{background:var(--primary);color:#fff;font-size:11px;padding:1px 6px;margin-right:6px;vertical-align:1px}
 .badge.low{background:var(--warnsoft);color:var(--warn)}.badge.bad{background:var(--badsoft);color:var(--bad)}
 #plist tr,#hlist tr[data-i]{cursor:pointer}
 .scards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
@@ -715,7 +716,6 @@ h3{font-size:17px;font-weight:600}
 /* ===== Page: products ===== */
 #pchips .n{margin-left:6px;font-weight:700;font-variant-numeric:tabular-nums}
 #pchips .n:empty{display:none}
-#plist .newb{background:var(--primary);color:#fff;font-size:11px;padding:1px 6px;margin-right:6px;vertical-align:1px}
 #pcount{margin:0 0 8px;font-size:13px}
 #pkpis .kpi.hot b{color:var(--warn)}
 #pkpis .kpi.on{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
@@ -779,6 +779,8 @@ h3{font-size:17px;font-weight:600}
 #labels .lstep h3{margin:0}
 #labels .lstep small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
 #labels .lnum{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;background:var(--primarysoft);color:var(--onprimarysoft)}
+#lnew .n{margin-left:6px;font-weight:700}#lnew .n:empty{display:none}
+#lnew[aria-pressed=true]{background:var(--primary);color:#fff;border-color:var(--primary)}
 #labels .lpicked{background:var(--primarysoft);color:var(--onprimarysoft)}
 #labels .lcheck{display:grid;gap:12px}
 #labels .lcheck .lstep{margin-bottom:2px}
@@ -1041,7 +1043,7 @@ h3{font-size:17px;font-weight:600}
     <div class="card lpick">
       <div class="lstep"><span class="lnum">1</span><div><h3>Choose products and copies</h3><small>Tap + for each sticker you need, or type the number.</small></div><span class="badge lpicked" id="lpicked" hidden></span></div>
       <div class="toolbar"><div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="lfilter" placeholder="Search products"></div>
-        <button id="lstock">Copies = stock</button><button id="lzero">Clear copies</button></div>
+        <button id="lnew" aria-pressed="false">New<span class="n"></span></button><button id="lstock">Copies = stock</button><button id="lzero">Clear copies</button></div>
       <div class="scroll"><table><thead><tr><th>Item</th><th class="num">Price</th><th class="num">Stock</th><th class="num">Copies</th></tr></thead>
       <tbody id="llist"></tbody></table></div>
     </div>
@@ -1490,6 +1492,12 @@ let PIN = store.get("pin", ""), online = true;
 const API = /^(https:\/\/script\.google(usercontent)?\.com\/|http:\/\/localhost:\d+\/)/.test(window.POS_API || "") ? window.POS_API : "";
 if (!API) setTimeout(() => toast("config.js: paste your Google Apps Script Web app address there", true), 500);
 
+// New products (Products and Barcode Labels: the New button and tag)
+// A product's id is the time it was added (milliseconds x 10), so "new" needs no extra column
+const addedAt = p => p.id > 1e12 ? p.id / 10 : 0;
+const NEW_DAYS = 7;
+const isNew = p => Date.now() - addedAt(p) < NEW_DAYS * 864e5;
+const newTag = p => isNew(p) ? ` <span class="badge newb" title="Added ${new Date(addedAt(p)).toLocaleDateString()}">New</span>` : "";
 // Same as prompt(), which the Mac/Windows app doesn't have: resolves to the typed text, or null on Cancel
 let askQueue = Promise.resolve();
 function ask(text, value = "", type = "text") {
@@ -2207,10 +2215,6 @@ function expiryCell(p) {
 }
 // Products list: summary tiles, search, status chips (low stock, expiring, out of stock) and an owner filter
 let pFilter = "";
-// A product's id is the time it was added (milliseconds x 10), so "new" needs no extra column
-const addedAt = p => p.id > 1e12 ? p.id / 10 : 0;
-const NEW_DAYS = 7;
-const isNew = p => Date.now() - addedAt(p) < NEW_DAYS * 864e5;
 // Cooked items (bulalo) have no stock, so they never need restocking
 const P_FILTERS = {new: isNew, low: p => !p.cooked && (stockState(p)[1] === "low" || (p.stock <= 0 && !isExpired(p))), soon: p => !p.cooked && p.stock > 0 && dueSoon(p),
   out: p => !p.cooked && (p.stock <= 0 || isExpired(p))};
@@ -2239,7 +2243,7 @@ function renderProducts() {
   const none = {new: `Nothing added in the last ${NEW_DAYS} days.`, low: "Nothing is low on stock.", soon: "Nothing is expiring soon.", out: "Nothing is out of stock."};
   $("#plist").innerHTML = rows
     .map(p => { const [note, cls] = stockState(p), st = cls ? "st-" + cls : p.stock > 0 && dueSoon(p) ? "st-low" : ""; return `<tr data-id="${p.id}"${st ? ` class="${st}"` : ""}>
-      <td><div class="thumbcell">${thumb(p)}<div><b>${esc(p.name)}</b>${isNew(p) ? ` <span class="badge newb" title="Added ${new Date(addedAt(p)).toLocaleDateString()}">New</span>` : ""}<small>${esc(p.barcode)}</small></div></div></td>
+      <td><div class="thumbcell">${thumb(p)}<div><b>${esc(p.name)}</b>${newTag(p)}<small>${esc(p.barcode)}</small></div></div></td>
       <td>${p.category ? `<span class="pcat">${esc(p.category)}</span>` : '<span class="muted">–</span>'}</td>
       <td><span class="owner-cell"><i class="dot" style="background:${ownerColor(p.seller_id, true)}"></i> ${esc(owner(p.seller_id))}</span></td>
       <td class="num">${peso(p.price)}</td><td class="num"><span class="stockcell"><span class="badge ${cls}">${note}</span>${p.cooked ? "" : `<button class="restock${note === "Expired" ? " need" : ""}" data-remove="${p.id}" title="Remove from stock: spoiled, damaged…" aria-label="Remove stock of ${esc(p.name)}">−</button><button class="restock${cls && note !== "Expired" ? " need" : ""}" data-restock="${p.id}" title="Restock: add pieces" aria-label="Restock ${esc(p.name)}">+</button>`}</span></td><td>${expiryCell(p)}</td></tr>`; }).join("")
@@ -2521,14 +2525,16 @@ $("#delYes").onclick = run(async () => {
 
 // ---------- labels ----------
 let labelCopies = {};  // product id -> number of stickers to print
-const shownLabels = () => { const f = $("#lfilter").value.toLowerCase(); return S.products.filter(p => !f || p.name.toLowerCase().includes(f) || (p.barcode + "," + (p.codes || "")).toLowerCase().includes(f)); };
+let labelsNew = false;  // the New button: only products added in the last few days, newest first
+const shownLabels = () => { const f = $("#lfilter").value.toLowerCase(); const l = S.products.filter(p => (!f || p.name.toLowerCase().includes(f) || (p.barcode + "," + (p.codes || "")).toLowerCase().includes(f)) && (!labelsNew || isNew(p))); return labelsNew ? l.sort((a, b) => b.id - a.id) : l; };
 const labelHTML = (p, mm) => `<div class="label">${esc(p.name)}<b>${peso(p.price)}</b>${barcodeSVG(p.barcode, mm)}${esc(p.barcode)}</div>`;
 function renderLabels() {
   if (document.activeElement?.closest?.("#llist")) return renderLabelTotals();  // don't redraw under a number being typed
-  $("#llist").innerHTML = shownLabels().map(p => `<tr><td><div class="thumbcell">${thumb(p)}<div><b>${esc(p.name)}</b><small>${esc(p.barcode)}</small></div></div></td>
+  $("#llist").innerHTML = shownLabels().map(p => `<tr><td><div class="thumbcell">${thumb(p)}<div><b>${esc(p.name)}</b>${newTag(p)}<small>${esc(p.barcode)}</small></div></div></td>
     <td class="num">${peso(p.price)}</td><td class="num">${p.stock}</td>
     <td class="num"><span class="copies"><button data-lid="${p.id}" data-ld="-1" aria-label="One less">−</button><input type="number" min="0" data-id="${p.id}" value="${labelCopies[p.id] || ""}" placeholder="0" aria-label="Copies"><button data-lid="${p.id}" data-ld="1" aria-label="One more">+</button></span></td></tr>`).join("")
-    || `<tr><td colspan="4" class="muted">${S.products.length ? "No product matches." : "No products yet."}</td></tr>`;
+    || `<tr><td colspan="4" class="muted">${!S.products.length ? "No products yet." : labelsNew && !$("#lfilter").value ? `Nothing added in the last ${NEW_DAYS} days.` : "No product matches."}</td></tr>`;
+  $("#lnew").setAttribute("aria-pressed", labelsNew); $("#lnew .n").textContent = S.products.filter(isNew).length || "";
   renderLabelTotals();
 }
 // Total on the Print button, and a preview of the first sticker that will print
@@ -2568,6 +2574,7 @@ function fitPreview() {
   if (f < 1) l.style.zoom = f;
 }
 $("#lfilter").oninput = renderLabels;
+$("#lnew").onclick = () => { labelsNew = !labelsNew; renderLabels(); };
 $("#llist").oninput = e => { labelCopies[e.target.dataset.id] = Math.max(0, Math.floor(+e.target.value) || 0); renderLabelTotals(); };
 $("#llist").onclick = e => {
   const b = e.target.closest("button[data-lid]"); if (!b) return;
