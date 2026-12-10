@@ -715,6 +715,7 @@ h3{font-size:17px;font-weight:600}
 /* ===== Page: products ===== */
 #pchips .n{margin-left:6px;font-weight:700;font-variant-numeric:tabular-nums}
 #pchips .n:empty{display:none}
+#plist .newb{background:var(--primary);color:#fff;font-size:11px;padding:1px 6px;margin-right:6px;vertical-align:1px}
 #pcount{margin:0 0 8px;font-size:13px}
 #pkpis .kpi.hot b{color:var(--warn)}
 #pkpis .kpi.on{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
@@ -1016,7 +1017,7 @@ h3{font-size:17px;font-weight:600}
   <div class="kpis four" id="pkpis"></div>
   <div class="card">
     <div class="toolbar"><div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="pfilter" placeholder="Search, or scan a barcode to open or add it"></div>
-      <div class="chips" id="pchips"><button data-pf="">All<span class="n"></span></button><button data-pf="low">Low stock<span class="n"></span></button><button data-pf="soon">Expiring<span class="n"></span></button><button data-pf="out">Out of stock<span class="n"></span></button></div>
+      <div class="chips" id="pchips"><button data-pf="">All<span class="n"></span></button><button data-pf="new">New<span class="n"></span></button><button data-pf="low">Low stock<span class="n"></span></button><button data-pf="soon">Expiring<span class="n"></span></button><button data-pf="out">Out of stock<span class="n"></span></button></div>
       <select id="powner" aria-label="Owner"><option value="">All owners</option></select></div>
     <p class="muted" id="pcount"></p>
     <div class="scroll"><table><thead><tr><th>Item</th><th>Category</th><th>Owner</th><th class="num">Price</th><th class="num">Stock</th><th>Expiry</th></tr></thead>
@@ -2206,8 +2207,12 @@ function expiryCell(p) {
 }
 // Products list: summary tiles, search, status chips (low stock, expiring, out of stock) and an owner filter
 let pFilter = "";
+// A product's id is the time it was added (milliseconds x 10), so "new" needs no extra column
+const addedAt = p => p.id > 1e12 ? p.id / 10 : 0;
+const NEW_DAYS = 7;
+const isNew = p => Date.now() - addedAt(p) < NEW_DAYS * 864e5;
 // Cooked items (bulalo) have no stock, so they never need restocking
-const P_FILTERS = {low: p => !p.cooked && (stockState(p)[1] === "low" || (p.stock <= 0 && !isExpired(p))), soon: p => !p.cooked && p.stock > 0 && dueSoon(p),
+const P_FILTERS = {new: isNew, low: p => !p.cooked && (stockState(p)[1] === "low" || (p.stock <= 0 && !isExpired(p))), soon: p => !p.cooked && p.stock > 0 && dueSoon(p),
   out: p => !p.cooked && (p.stock <= 0 || isExpired(p))};
 function renderProducts() {
   const sel = $("#pform").seller_id, keep = sel.value;  // the background refresh must not reset a product being edited
@@ -2229,11 +2234,12 @@ function renderProducts() {
   const f = $("#pfilter").value.toLowerCase(), o = po.value;
   const rows = P.filter(p => (!f || p.name.toLowerCase().includes(f) || (p.barcode + "," + (p.codes || "")).toLowerCase().includes(f))
       && (!o || (o === "store" ? !p.seller_id : String(p.seller_id) === o)) && (!pFilter || P_FILTERS[pFilter](p)));
+  if (pFilter === "new") rows.sort((a, b) => b.id - a.id);  // newest first
   $("#pcount").textContent = rows.length === P.length ? `${P.length} product${P.length === 1 ? "" : "s"}` : `Showing ${rows.length} of ${P.length} products`;
-  const none = {low: "Nothing is low on stock.", soon: "Nothing is expiring soon.", out: "Nothing is out of stock."};
+  const none = {new: `Nothing added in the last ${NEW_DAYS} days.`, low: "Nothing is low on stock.", soon: "Nothing is expiring soon.", out: "Nothing is out of stock."};
   $("#plist").innerHTML = rows
     .map(p => { const [note, cls] = stockState(p), st = cls ? "st-" + cls : p.stock > 0 && dueSoon(p) ? "st-low" : ""; return `<tr data-id="${p.id}"${st ? ` class="${st}"` : ""}>
-      <td><div class="thumbcell">${thumb(p)}<div><b>${esc(p.name)}</b><small>${esc(p.barcode)}</small></div></div></td>
+      <td><div class="thumbcell">${thumb(p)}<div><b>${esc(p.name)}</b>${isNew(p) ? ` <span class="badge newb" title="Added ${new Date(addedAt(p)).toLocaleDateString()}">New</span>` : ""}<small>${esc(p.barcode)}</small></div></div></td>
       <td>${p.category ? `<span class="pcat">${esc(p.category)}</span>` : '<span class="muted">–</span>'}</td>
       <td><span class="owner-cell"><i class="dot" style="background:${ownerColor(p.seller_id, true)}"></i> ${esc(owner(p.seller_id))}</span></td>
       <td class="num">${peso(p.price)}</td><td class="num"><span class="stockcell"><span class="badge ${cls}">${note}</span>${p.cooked ? "" : `<button class="restock${note === "Expired" ? " need" : ""}" data-remove="${p.id}" title="Remove from stock: spoiled, damaged…" aria-label="Remove stock of ${esc(p.name)}">−</button><button class="restock${cls && note !== "Expired" ? " need" : ""}" data-restock="${p.id}" title="Restock: add pieces" aria-label="Restock ${esc(p.name)}">+</button>`}</span></td><td>${expiryCell(p)}</td></tr>`; }).join("")
